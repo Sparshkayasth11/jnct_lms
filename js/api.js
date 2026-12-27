@@ -1,8 +1,8 @@
 /* ============================== CONFIG ============================== */
-const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx2dOqFTgILT-MYrylxFQQG4zSMXT9qnMlNVfVcNP0tRWQAg29ChNlFNWX_MP6-Mi8B/exec';
+const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-sSAAPtaOXyIJvdeB1y7_6c6TrZo4U6o3-T09LZLQaZ10KdS0Xgg1Xj_bv5-vN2aA/exec';
 const SESS_KEY = 'jnct_sess_v1';
-const PORTAL_READ_ACTIONS = ['getTimetable', 'getEvents', 'getProjects', 'getSchemeSyllabus', 'getAcademicCalendar', 'getStudyMaterials', 'getStudyMaterialsData', 'getMentorsAndHod', 'getPublicStudyResources', 'getPortalResources'];
-const READ_ACTIONS = ['bootstrap', 'getCourses', 'getCourseWeek', 'getFacultyList', 'getAssignedSubjects', 'getAllSubjects', 'getFacultySubjects', 'getFacultyData', 'getSubjectMaterials', 'getPublicMaterials', 'getMaterials', 'getFDPR', 'getDPR', 'getStudentData', 'getStudentPerformance', 'getAnnouncements', 'getTasks', 'getMentors', 'getExamFormStatus', 'getExamFormData'].concat(PORTAL_READ_ACTIONS);
+const PORTAL_READ_ACTIONS = ['getTimetable', 'getEvents', 'getProjects', 'getSchemeSyllabus', 'getAcademicCalendar', 'getStudyMaterials', 'getStudyMaterialsData', 'getMentorsAndHod', 'getPublicStudyResources', 'getPortalResources', 'getPortalTabItems'];
+const READ_ACTIONS = ['bootstrap', 'getCourses', 'getCourseWeek', 'getFacultyList', 'getAssignedSubjects', 'getAllSubjects', 'getFacultySubjects', 'getFacultyData', 'getSubjectMaterials', 'getPublicMaterials', 'getMaterials', 'getFDPR', 'getDPR', 'getStudentData', 'getStudentPerformance', 'getFacultyPerformanceSheet', 'getMentorInternshipProjectSheet', 'getAnnouncements', 'getTasks', 'getMentors', 'getExamFormStatus', 'getExamFormData', 'getRegistrarForwardedForms', 'getCertificates', 'lookupStudentByEnrollment', 'getCertificateAccessList', 'searchStudent360'].concat(PORTAL_READ_ACTIONS);
 const SEMS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 /* ============================== STATE =============================== */
@@ -12,8 +12,164 @@ let studentData = { details: null, performance: [], materials: {}, general: [], 
 let staffData = { subjects: [], materials: {} };
 let fdprData = [], taskData = [], mentorSems = [], bootSubjects = [], subjectsLoadedAt = 0;
 const store = {}, pending = {};
+const pendingExamFormReads = Object.create(null);
 const SESSION_CACHE_PREFIX = 'jnct_api_cache_v2_';
 const SESSION_CACHE_TTL_MS = 3 * 60 * 1000;
+
+function authTokenFrom(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return '';
+    const sources = [value, value.session, value.credentials, value.auth];
+    for (let i = 0; i < sources.length; i++) {
+        const source = sources[i];
+        if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+        const keys = Object.keys(source);
+        const key = keys.find(name => /^(token|sessiontoken|authtoken)$/i.test(name));
+        if (key && typeof source[key] === 'string' && source[key].trim()) return source[key].trim();
+    }
+    return '';
+}
+
+function readPersistedAuthSession() {
+    const storages = [];
+    try { storages.push(sessionStorage); } catch (_) {}
+    try { storages.push(localStorage); } catch (_) {}
+    for (let i = 0; i < storages.length; i++) {
+        try {
+            const saved = JSON.parse(storages[i].getItem(SESS_KEY) || 'null');
+            const savedToken = typeof saved === 'string' ? saved.trim() : authTokenFrom(saved);
+            if (saved && saved.expiresAt && Number(saved.expiresAt) <= Date.now()) {
+                storages[i].removeItem(SESS_KEY);
+                continue;
+            }
+            if (savedToken) {
+                return typeof saved === 'string' ? { token: savedToken }
+                    : Object.assign({}, saved, { token: savedToken });
+            }
+        } catch (_) {}
+    }
+    return null;
+}
+
+function persistAuthSession(authToken, user) {
+    const value = String(authToken || '').trim();
+    if (!value) return false;
+    const serialized = JSON.stringify({
+        token: value,
+        sessionToken: value,
+        authToken: value,
+        expiresAt: Date.now() + 6 * 60 * 60 * 1000,
+        user: user && typeof user === 'object' ? user : {}
+    });
+    let sessionSaved = false;
+    let localSaved = false;
+    try {
+        sessionStorage.setItem(SESS_KEY, serialized);
+        sessionSaved = true;
+    } catch (_) {}
+    try {
+        localStorage.setItem(SESS_KEY, serialized);
+        localSaved = true;
+    } catch (_) {}
+    if (!sessionSaved && !localSaved) {
+        console.error('Could not persist the authentication session in browser storage.');
+        return false;
+    }
+    return true;
+}
+
+function clearPersistedAuthSession() {
+    [function () { sessionStorage.removeItem(SESS_KEY); },
+        function () { localStorage.removeItem(SESS_KEY); }].forEach(remove => {
+        try { remove(); } catch (_) {}
+    });
+}
+
+function activeAuthToken(payload) {
+    return String(token || authTokenFrom(payload) ||
+        authTokenFrom(readPersistedAuthSession()) || '').trim();
+}
+
+function requestLogContext(action, requestUrl, authToken) {
+    const safeUrl = new URL(requestUrl.toString());
+    ['token', 'sessionToken', 'authToken'].forEach(key => {
+        if (safeUrl.searchParams.has(key)) safeUrl.searchParams.set(key, '***');
+    });
+    const maskedToken = authToken ? '***' + authToken.slice(-4) : '(absent)';
+    return {
+        action: action,
+        endpointUrl: safeUrl.toString(),
+        url: safeUrl.toString(),
+        tokenPresent: Boolean(authToken),
+        sessionTokenPresent: Boolean(authToken),
+        authTokenPresent: Boolean(authToken),
+        token: maskedToken,
+        sessionToken: maskedToken,
+        authToken: maskedToken
+    };
+}
+
+function hasExamFormResponseData(value, depth) {
+    if (Array.isArray(value)) return true;
+    if (!value || typeof value !== 'object' || depth > 3) return false;
+    if (Array.isArray(value.records) || Array.isArray(value.students)) return true;
+    if (value.config && typeof value.config === 'object' && !Array.isArray(value.config)) return true;
+    if (value.semester !== undefined && value.semester !== null && String(value.semester).trim()) return true;
+    return ['data', 'payload', 'result'].some(key =>
+        hasExamFormResponseData(value[key], depth + 1)
+    );
+}
+
+function isGenericExamFormErrorMessage(value) {
+    const message = String(value || '').trim();
+    return !message
+        || /^the request failed\.?$/i.test(message)
+        || /^backend returned an unsuccessful response(?:\s*\(code [^)]+\))? without (?:a )?(?:diagnostic )?message\.?$/i.test(message)
+        || /^backend reported an error without a message(?:\s*\(code [^)]+\))?\.?$/i.test(message);
+}
+
+function hasExamFormErrorMessage(value, depth) {
+    if (!value || typeof value !== 'object' || depth > 3) return false;
+    const error = value.error;
+    if (typeof error === 'string' && !isGenericExamFormErrorMessage(error)) return true;
+    if (error && typeof error === 'object' && !Array.isArray(error)
+        && ['message', 'reason', 'msg'].some(key =>
+            typeof error[key] === 'string' && !isGenericExamFormErrorMessage(error[key])
+        )) return true;
+    if (['data', 'payload', 'result'].some(key =>
+        hasExamFormErrorMessage(value[key], depth + 1)
+    )) return true;
+    return false;
+}
+
+function hasRegistrarForwardedFormsData(value, depth) {
+    if (Array.isArray(value)) return true;
+    if (!value || typeof value !== 'object' || depth > 4) return false;
+    if (Array.isArray(value.records) || Array.isArray(value.forms)) return true;
+    return ['data', 'payload', 'result'].some(key =>
+        hasRegistrarForwardedFormsData(value[key], depth + 1)
+    );
+}
+
+function hasRegistrarForwardedFormsError(value, depth) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || depth > 4) return false;
+    const error = value.error;
+    const errorObject = error && typeof error === 'object' && !Array.isArray(error) ? error : {};
+    const messages = [
+        typeof error === 'string' ? error : '',
+        errorObject.message,
+        errorObject.reason,
+        errorObject.msg
+    ];
+    const status = String(value.status || value.backendStatus || '').trim().toLowerCase();
+    const failed = value.success === false || value.ok === false
+        || ['error', 'failed', 'failure'].indexOf(status) >= 0;
+    if (failed) messages.push(value.message, value.details, value.reason, value.msg);
+    if (messages.some(message => typeof message === 'string' && message.trim()
+        && !isGenericExamFormErrorMessage(message))) return true;
+    return ['data', 'payload', 'result'].some(key =>
+        hasRegistrarForwardedFormsError(value[key], depth + 1)
+    );
+}
 
 function sessionCacheKey(action, payload) {
     const identity = payload && typeof payload === 'object'
@@ -45,7 +201,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => { const t = String(u == null ? '' : u).trim(); return /^https:\/\//i.test(t) ? t : '#'; };
 const normCode = c => String(c == null ? '' : c).toUpperCase().replace(/[^A-Z0-9]+/g, '');
-const USER_ROLES = ['STUDENT', 'FACULTY', 'HOD', 'ADMIN'];
+const USER_ROLES = ['STUDENT', 'FACULTY', 'HOD', 'ADMIN', 'REGISTRAR'];
 function cleanUserValue(value) {
     if (typeof value !== 'string' && typeof value !== 'number') return '';
     const text = String(value).trim();
@@ -101,8 +257,11 @@ function normalizeMentorSemesters() {
 }
 function normalizeRoleValue(value) {
     const role = String(value || '').trim().toUpperCase();
+    const compact = role.replace(/[^A-Z]/g, '');
+    if (compact === 'REGISTAR' || compact === 'REGISTER' || compact === 'REGISTRAR') return 'REGISTRAR';
     if (USER_ROLES.indexOf(role) >= 0) return role;
-    const match = role.match(/\b(STUDENT|FACULTY|HOD|ADMIN)\b/);
+    if (/\bMENTOR\b/.test(role) || /\bCLASS\s*MENTOR\b/.test(role)) return 'FACULTY';
+    const match = role.match(/\b(STUDENT|FACULTY|HOD|ADMIN|REGISTRAR)\b/);
     return match ? match[1] : role;
 }
 function normalizeUser(user, fallback) {
@@ -123,7 +282,12 @@ function normalizeUser(user, fallback) {
         const role = normalizeRoleValue(readFromSource(sources[i], ['role']));
         if (role && roleValues.indexOf(role) < 0) roleValues.push(role);
     }
-    const role = roleValues.find(value => USER_ROLES.indexOf(value) >= 0) || '';
+    const role = roleValues.find(value => value) || '';
+    const isMentor = sources.some(source => {
+        const marker = readFromSource(source, ['isMentor', 'mentor']);
+        const sourceRole = readFromSource(source, ['role', 'userRole', 'designation', 'type']);
+        return /^(true|yes|1)$/i.test(marker) || /\bmentor\b/i.test(sourceRole);
+    });
     const name = read(['name', 'fullName', 'studentName']);
     const id = read(['id', 'loginId', 'enrollment']);
     const enrollment = read(['enrollment', 'enrollmentNo', 'enrollmentNumber', 'studentId', 'studentEnrollment']) || id;
@@ -140,6 +304,8 @@ function normalizeUser(user, fallback) {
         department: branch,
         semester: semester,
         email: read(['email']),
+        isMentor: isMentor,
+        mentorIds: read(['mentorIds', 'mentorId', 'classMentorId']),
         mentorSems: normalizeMentorSemesters(user, fallback)
     };
 }
@@ -225,43 +391,89 @@ function cleanChangePasswordPayload(payload) {
 async function rawCall(action, payload, timeoutMs) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs || 60000);
+    let requestUrl = null;
+    let authToken = null;
+    let requestDetails = null;
     try {
         const requestPayload = action === 'saveMentor' ? cleanSaveMentorPayload(payload)
             : action === 'changePassword' ? cleanChangePasswordPayload(payload)
             : payload || {};
-        const response = await fetch(APP_SCRIPT_URL, {
+        const publicAction = ['getPublicStudyResources', 'getStudyMaterials', 'getStudyMaterialsData',
+            'getPortalResources', 'registerStudyVisitor', 'saveRegistration'].indexOf(action) >= 0;
+        authToken = publicAction ? null : activeAuthToken(requestPayload);
+        requestUrl = new URL(APP_SCRIPT_URL);
+        requestUrl.searchParams.set('action', action);
+        if (authToken) {
+            requestUrl.searchParams.set('token', authToken);
+            requestUrl.searchParams.set('sessionToken', authToken);
+            requestUrl.searchParams.set('authToken', authToken);
+        }
+        requestDetails = requestLogContext(action, requestUrl, authToken);
+        const response = await fetch(requestUrl.toString(), {
             method: 'POST', redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(Object.assign({}, requestPayload, {
                 action: action,
-                token: ['getPublicStudyResources', 'getStudyMaterials', 'getStudyMaterialsData',
-                    'getPortalResources', 'registerStudyVisitor', 'saveRegistration'].indexOf(action) >= 0 ? null : token
+                token: authToken,
+                sessionToken: authToken,
+                authToken: authToken
             })),
             signal: ctrl.signal
         });
         const body = await response.text();
         if (!body.trim()) {
+            console.error('Apps Script returned an empty response.', {
+                action: action,
+                endpointUrl: APP_SCRIPT_URL,
+                url: APP_SCRIPT_URL,
+                httpStatus: response.status,
+                keys: [],
+                rawSnippet: body.slice(0, 2000),
+                contentType: response.headers.get('content-type') || '',
+                raw: body,
+                responseText: body
+            });
             const error = new Error('The endpoint returned an empty response.');
             error.action = action;
             error.httpStatus = response.status;
             error.serverContentType = response.headers.get('content-type') || '';
+            error.responseText = body;
             error.transient = response.status >= 500;
             throw error;
         }
         let json;
         try { json = JSON.parse(body.replace(/^\uFEFF/, '').trim()); }
         catch (_) {
-            const excerpt = body.replace(/\s+/g, ' ').trim().slice(0, 240);
-            const error = new Error(excerpt
-                ? 'The endpoint returned non-JSON content: ' + excerpt
+            console.error('Apps Script returned non-JSON content.', {
+                action: action,
+                endpointUrl: APP_SCRIPT_URL,
+                url: APP_SCRIPT_URL,
+                httpStatus: response.status,
+                keys: [],
+                rawSnippet: body.slice(0, 2000),
+                contentType: response.headers.get('content-type') || '',
+                raw: body,
+                responseText: body
+            });
+            const error = new Error(body.trim()
+                ? 'The endpoint returned non-JSON content: ' + body.trim()
                 : 'The endpoint returned an empty response.');
             error.action = action;
             error.httpStatus = response.status;
             error.serverContentType = response.headers.get('content-type') || '';
+            error.responseText = body;
             error.transient = response.status >= 500;
             throw error;
         }
         if (!json || typeof json !== 'object') {
+            console.error('Apps Script returned JSON with an unexpected shape.', {
+                endpointUrl: APP_SCRIPT_URL,
+                action: action,
+                httpStatus: response.status,
+                keys: [],
+                rawSnippet: body.slice(0, 2000),
+                raw: body
+            });
             const error = new Error('The endpoint returned JSON with an unexpected shape.');
             error.action = action;
             error.httpStatus = response.status;
@@ -270,46 +482,170 @@ async function rawCall(action, payload, timeoutMs) {
         if (['getSubjectMaterials', 'getMaterials', 'getPublicMaterials'].indexOf(action) >= 0) lastMaterialsApiResponse = json;
         const errorData = json.data && typeof json.data === 'object' && !Array.isArray(json.data)
             ? json.data : {};
-        const backendMessages = [json.error, errorData.message, errorData.error, json.message]
+        const backendError = json.error && typeof json.error === 'object' && !Array.isArray(json.error)
+            ? json.error : {};
+        const dataError = errorData.error && typeof errorData.error === 'object' && !Array.isArray(errorData.error)
+            ? errorData.error : {};
+        const rawTextField = [json.rawText, errorData.rawText, backendError.rawText]
+            .find(value => typeof value === 'string' && value.trim()) || '';
+        const rawText = rawTextField || body;
+        const rawTextMessage = rawTextField && !/^the request failed\.?$/i.test(rawTextField.trim())
+            ? rawTextField.trim() : '';
+        const backendMessages = [
+            typeof json.error === 'string' ? json.error : '',
+            backendError.message,
+            typeof backendError.error === 'string' ? backendError.error : '',
+            backendError.error && backendError.error.message,
+            backendError.error && backendError.error.error,
+            backendError.error && backendError.error.reason,
+            backendError.reason,
+            backendError.msg,
+            errorData.message,
+            typeof errorData.error === 'string' ? errorData.error : '',
+            dataError.message,
+            typeof dataError.error === 'string' ? dataError.error : '',
+            dataError.error && dataError.error.message,
+            dataError.error && dataError.error.error,
+            dataError.error && dataError.error.reason,
+            dataError.reason,
+            dataError.msg,
+            errorData.reason,
+            errorData.msg,
+            json.message,
+            json.reason,
+            json.msg,
+            json.details,
+            errorData.details,
+            backendError.details,
+            rawTextField
+        ]
             .filter(value => typeof value === 'string' && value.trim());
         const backendMessage = backendMessages.find(value =>
             !/^the request failed\.?$/i.test(value.trim())
-        ) || backendMessages[0] || '';
+        ) || '';
         const unknownAction = /unknown action|unsupported action|action not found/i.test(backendMessage)
             || /UNKNOWN_ACTION|UNSUPPORTED_ACTION/i.test(String(json.code || errorData.code || ''));
-        const requestFailed = json.success === false || json.ok === false ||
-            errorData.success === false || errorData.ok === false;
-        if (json.status === 'error' || errorData.status === 'error' || unknownAction || requestFailed) {
-            const rawDetails = json.details || errorData.details || '';
+        const statusValues = [json.status, json.backendStatus, errorData.status, errorData.backendStatus]
+            .concat([backendError.status, backendError.backendStatus, dataError.status, dataError.backendStatus])
+            .filter(value => value !== undefined && value !== null)
+            .map(value => String(value).trim().toLowerCase());
+        let requestFailed = [json, errorData].some(data =>
+            data.success === false || data.ok === false ||
+            (typeof data.success === 'string' && /^(false|0|no)$/i.test(data.success.trim())) ||
+            (typeof data.ok === 'string' && /^(false|0|no)$/i.test(data.ok.trim()))
+        ) || statusValues.some(value => ['error', 'failed', 'failure'].indexOf(value) >= 0);
+        const examFormAction = action === 'getExamFormData' || action === 'getExamFormStatus';
+        const registrarFormsAction = action === 'getRegistrarForwardedForms';
+        const hasExamFormData = examFormAction && hasExamFormResponseData(json, 0);
+        const hasExplicitExamFormError = examFormAction && hasExamFormErrorMessage(json, 0);
+        const hasRegistrarFormsData = registrarFormsAction && hasRegistrarForwardedFormsData(json, 0);
+        const hasRegistrarFormsError = registrarFormsAction && hasRegistrarForwardedFormsError(json, 0);
+        const backendCode = String(json.code || backendError.code || errorData.code
+            || dataError.code || '').trim().toUpperCase();
+        const explicitFailureCode = requestFailed && backendCode
+            && ['BACKEND_REQUEST_FAILED', 'REQUEST_FAILED', 'OK', 'SUCCESS'].indexOf(backendCode) < 0;
+        if (examFormAction && hasExamFormData && !hasExplicitExamFormError
+            && !unknownAction && !explicitFailureCode) {
+            if (requestFailed) {
+                json.success = true;
+                json.ok = true;
+                json.status = 'ok';
+                if (['error', 'failed', 'failure'].indexOf(String(json.backendStatus || '').toLowerCase()) >= 0) {
+                    json.backendStatus = 'ok';
+                }
+                if (backendCode === 'BACKEND_REQUEST_FAILED' || backendCode === 'REQUEST_FAILED') {
+                    delete json.code;
+                }
+                if (errorData && Object.keys(errorData).length) {
+                    errorData.success = true;
+                    errorData.ok = true;
+                    errorData.status = 'ok';
+                    if (['error', 'failed', 'failure'].indexOf(String(errorData.backendStatus || '').toLowerCase()) >= 0) {
+                        errorData.backendStatus = 'ok';
+                    }
+                    if (backendCode === 'BACKEND_REQUEST_FAILED' || backendCode === 'REQUEST_FAILED') {
+                        delete errorData.code;
+                    }
+                }
+                requestFailed = false;
+            }
+        }
+        if (registrarFormsAction && hasRegistrarFormsData && !hasRegistrarFormsError) {
+            json.success = true;
+            json.ok = true;
+            json.status = 'ok';
+            if (json.code === 'BACKEND_REQUEST_FAILED' || json.code === 'REQUEST_FAILED') {
+                delete json.code;
+            }
+            requestFailed = false;
+        }
+        const missingExamFormData = examFormAction && !hasExamFormData;
+        const missingRegistrarFormsData = registrarFormsAction && !hasRegistrarFormsData;
+        if (unknownAction || requestFailed || hasExplicitExamFormError || missingExamFormData
+            || hasRegistrarFormsError || missingRegistrarFormsData) {
+            const rawDetails = json.details || backendError.details || dataError.details
+                || errorData.details || '';
             const detailsMessage = typeof rawDetails === 'string'
                 ? rawDetails : JSON.stringify(rawDetails);
+            const reportedCode = json.code || backendError.code || errorData.code || dataError.code || '';
+            const missingData = missingExamFormData || missingRegistrarFormsData;
+            const fallbackCode = missingData ? 'BACKEND_DATA_MISSING' : 'BACKEND_REQUEST_FAILED';
             const msg = backendMessage.trim()
-                || detailsMessage || json.stack || errorData.stack
-                || 'The endpoint reported a failure without a message.';
-            const statusText = json.status || errorData.status || (requestFailed ? 'error' : 'unknown');
+                || detailsMessage || json.stack || errorData.stack || rawTextMessage
+                || (missingExamFormData
+                    ? 'Exam Form response did not contain records, config, or semester data.'
+                    : missingRegistrarFormsData
+                    ? 'Registrar forwarded forms response did not contain a records/forms array.'
+                    : 'Backend reported an error without a message'
+                    + ' (code ' + String(reportedCode || fallbackCode)
+                    + ', action ' + String(json.action || backendError.action || errorData.action || dataError.action || action) + ').');
+            const backendStatus = missingExamFormData ? 'error'
+                : json.status || json.backendStatus || errorData.status
+                || errorData.backendStatus || backendError.backendStatus || dataError.backendStatus
+                || (requestFailed ? 'error' : 'unknown');
             const error = new Error(action + ' failed (HTTP ' + response.status +
-                '; backend ' + statusText + '): ' + msg);
-            error.code = json.code || errorData.code;
-            error.action = json.action || errorData.action || action;
+                '; backend ' + backendStatus + '): ' + msg);
+            error.code = reportedCode
+                && !(missingData && ['BACKEND_REQUEST_FAILED', 'REQUEST_FAILED'].indexOf(String(reportedCode).toUpperCase()) >= 0)
+                ? reportedCode : fallbackCode;
+            error.action = json.action || backendError.action || errorData.action || dataError.action || action;
             error.httpStatus = response.status;
-            error.backendStatus = statusText;
-            error.details = json.details || errorData.details || '';
-            error.backendStack = json.stack || errorData.stack || '';
+            error.backendStatus = backendStatus;
+            error.details = json.details || backendError.details || errorData.details || dataError.details || '';
+            error.backendStack = json.stack || backendError.stack || errorData.stack || dataError.stack || '';
+            error.responseJson = json;
+            error.responseText = body;
+            error.rawText = rawText;
+            error.url = APP_SCRIPT_URL;
+            error.serverError = backendMessage.trim() && !/^the request failed\.?$/i.test(backendMessage.trim())
+                ? backendMessage.trim() : detailsMessage || msg;
             error.actionUnsupported = unknownAction;
             console.error('Apps Script request failed.', {
                 action: error.action,
+                endpointUrl: APP_SCRIPT_URL,
+                url: APP_SCRIPT_URL,
                 httpStatus: response.status,
-                backendStatus: statusText,
+                keys: Object.keys(json),
+                rawSnippet: body.slice(0, 2000),
+                backendStatus: backendStatus,
                 code: error.code,
                 message: msg,
                 details: error.details,
-                stack: error.backendStack
+                stack: error.backendStack,
+                responseJson: json,
+                raw: body,
+                responseText: body
             });
             throw error;
         }
         if (!response.ok) {
-            const message = (typeof json.message === 'string' && json.message)
-                || (typeof json.error === 'string' && json.error)
+            const httpMessage = [
+                json.message, json.error, json.reason, json.msg, json.details,
+                errorData.message, errorData.error, errorData.reason, errorData.msg,
+                errorData.details, rawText
+            ].find(value => typeof value === 'string' && value.trim() &&
+                !/^the request failed\.?$/i.test(value.trim()));
+            const message = httpMessage
                 || 'The endpoint returned HTTP ' + response.status + ' without an error message.';
             const error = new Error(action + ' failed (HTTP ' + response.status + '): ' + message);
             error.code = json.code;
@@ -317,63 +653,139 @@ async function rawCall(action, payload, timeoutMs) {
             error.httpStatus = response.status;
             error.details = json.details || '';
             error.backendStack = json.stack || '';
+            error.responseJson = json;
+            error.responseText = body;
+            error.rawText = rawText;
+            error.url = APP_SCRIPT_URL;
+            error.serverError = httpMessage || message;
             error.actionUnsupported = /unknown action|unsupported action|action not found/i.test(message)
                 || /UNKNOWN_ACTION|UNSUPPORTED_ACTION/i.test(String(json.code || ''));
             console.error('Apps Script HTTP request failed.', {
                 action: action,
+                endpointUrl: APP_SCRIPT_URL,
+                url: APP_SCRIPT_URL,
                 httpStatus: response.status,
+                keys: Object.keys(json),
+                rawSnippet: body.slice(0, 2000),
                 message: message,
                 details: error.details,
-                stack: error.backendStack
+                stack: error.backendStack,
+                responseJson: json,
+                raw: body,
+                responseText: body
             });
             throw error;
         }
-        const keepEnvelope = ['bootstrap', 'getSubjectMaterials', 'getMaterials', 'getPublicMaterials'].indexOf(action) >= 0;
+        const keepEnvelope = ['bootstrap', 'getSubjectMaterials', 'getMaterials', 'getPublicMaterials',
+            'getExamFormData', 'getExamFormStatus', 'getRegistrarForwardedForms',
+            'getCertificates', 'lookupStudentByEnrollment', 'getCertificateAccessList',
+            'updateCertificateAccess', 'issueCertificate', 'deleteCertificate'].indexOf(action) >= 0;
         return json.data !== undefined && !keepEnvelope ? json.data : json;
     } catch (e) {
         e.action = action;
+        if (!requestDetails) {
+            requestDetails = requestLogContext(action, new URL(APP_SCRIPT_URL), authToken);
+        }
+        e.url = requestDetails.endpointUrl;
+        e.endpointUrl = requestDetails.endpointUrl;
+        e.tokenPresent = requestDetails.tokenPresent;
+        e.sessionTokenPresent = requestDetails.sessionTokenPresent;
+        e.authTokenPresent = requestDetails.authTokenPresent;
+        e.maskedToken = requestDetails.token;
+        e.maskedSessionToken = requestDetails.sessionToken;
+        e.maskedAuthToken = requestDetails.authToken;
         if (String(e.message || '').indexOf(action + ' failed') !== 0) {
             e.message = action + ' failed' +
                 (e.httpStatus === undefined ? '' : ' (HTTP ' + e.httpStatus +
                     (e.serverContentType ? ', ' + e.serverContentType : '') + ')') +
                 ': ' + (e.message || 'Unknown request error.');
         }
-        console.error('Apps Script request error.', {
+        console.error('Apps Script request error.', Object.assign({
             action: action,
             httpStatus: e.httpStatus,
+            keys: e.responseJson && typeof e.responseJson === 'object'
+                ? Object.keys(e.responseJson) : [],
+            rawSnippet: String(e.rawText || e.responseText || '').slice(0, 2000),
             backendStatus: e.backendStatus,
             contentType: e.serverContentType,
             code: e.code,
             message: e.message,
             action: e.action,
             details: e.details,
-            stack: e.backendStack || e.stack
-        });
-        if (e.code === 'SESSION_EXPIRED' && token && !restoring) {
-            token = null; sessionStorage.removeItem(SESS_KEY);
-            alert('Your session expired. Please log in again.'); location.reload();
+            stack: e.backendStack || e.stack,
+            responseJson: e.responseJson,
+            raw: e.rawText || e.responseText,
+            responseText: e.responseText
+        }, requestDetails));
+        if (e.code === 'AUTH_REQUIRED' || e.code === 'SESSION_EXPIRED') {
+            token = null;
+            clearPersistedAuthSession();
+            e.authRequired = true;
+            e.serverError = 'Session expired — please log in again.';
+            e.message = e.serverError;
+            if (!restoring && typeof window.dispatchEvent === 'function') {
+                window.dispatchEvent(new CustomEvent('jnct-session-expired', {
+                    detail: { message: e.serverError, action: action }
+                }));
+            }
         }
-        if (e.name === 'AbortError') { const t = new Error('Request timed out. Please try again.'); t.transient = true; throw t; }
-        if (e instanceof TypeError) { const t = new Error('Cannot reach the server. Check your internet and the Web App URL.'); t.transient = true; throw t; }
+        if (e.name === 'AbortError') {
+            const examFormRead = action === 'getExamFormData' || action === 'getExamFormStatus';
+            const t = new Error(examFormRead
+                ? 'Exam Form data timed out after 45 seconds. Wait briefly before retrying.'
+                : 'Request timed out. Please try again.');
+            Object.assign(t, requestDetails);
+            t.action = action;
+            t.transient = true;
+            throw t;
+        }
+        if (e instanceof TypeError) {
+            const t = new Error('Cannot reach the server. Check your internet and the Web App URL.');
+            Object.assign(t, requestDetails);
+            t.action = action;
+            t.transient = true;
+            throw t;
+        }
         throw e;
     } finally { clearTimeout(timer); }
 }
 
-async function apiCall(action, payload, options) {
+function apiCall(action, payload, options) {
+    if (action !== 'getExamFormData' && action !== 'getExamFormStatus') {
+        return apiCallInternal(action, payload, options);
+    }
+    const requestKey = action + '|' + JSON.stringify(payload || {}) + '|'
+        + activeAuthToken(payload) + '|' + Boolean(options && options.portal);
+    if (pendingExamFormReads[requestKey]) return pendingExamFormReads[requestKey];
+    const request = apiCallInternal(action, payload, options);
+    pendingExamFormReads[requestKey] = request;
+    request.then(() => {
+        if (pendingExamFormReads[requestKey] === request) delete pendingExamFormReads[requestKey];
+    }, () => {
+        if (pendingExamFormReads[requestKey] === request) delete pendingExamFormReads[requestKey];
+    });
+    return request;
+}
+
+async function apiCallInternal(action, payload, options) {
+    const examFormAction = action === 'getExamFormData' || action === 'getExamFormStatus';
     const portalRequest = options && options.portal === true;
-    const tries = portalRequest ? 1 : READ_ACTIONS.indexOf(action) >= 0 ? 2 : 1;
-    const timeoutMs = portalRequest ? 30000 : 60000;
+    const tries = examFormAction || portalRequest ? 1 : READ_ACTIONS.indexOf(action) >= 0 ? 2 : 1;
+    const timeoutMs = examFormAction ? 45000 : portalRequest ? 30000 : 60000;
     let last;
     for (let i = 0; i < tries; i++) {
         try {
             const result = await rawCall(action, payload, timeoutMs);
             if (action === 'verifyLogin') return normalizeLoginResult(result);
             if (action === 'getAnnouncements') return normalizeAnnouncementsResponse(result);
+            if (action === 'getRegistrarForwardedForms') {
+                return normalizeRegistrarForwardedFormsResponse(result);
+            }
             if (action === 'getExamFormData' || action === 'getExamFormStatus') {
-                const source = result && typeof result === 'object' && !Array.isArray(result) ? result : {};
-                return source.data && typeof source.data === 'object' && !Array.isArray(source.data)
-                    ? Object.assign({}, source, source.data)
-                    : source;
+                return normalizeExamFormResponse(result);
+            }
+            if (action === 'deleteCertificate') {
+                return normalizeDeleteCertificateResponse(result, payload);
             }
             if (action === 'getSubjectMaterials' || action === 'getMaterials' || action === 'getPublicMaterials') {
                 return normalizeSubjectMaterialsResponse(result);
@@ -429,6 +841,91 @@ async function apiCall(action, payload, options) {
         return normalizeLoginResult({ success: false, message: last && last.message });
     }
     throw last;
+}
+
+function normalizeDeleteCertificateResponse(response, payload) {
+    const source = response && typeof response === 'object' && !Array.isArray(response)
+        ? response : {};
+    const data = source.data && typeof source.data === 'object' && !Array.isArray(source.data)
+        ? source.data : {};
+    const result = Object.assign({}, source, data);
+    const requestedId = String(payload && payload.certificateId || '').trim();
+    const deletedId = String(result.deletedId || result.certificateId || '').trim();
+    const status = String(result.status || '').trim().toLowerCase();
+    const failed = result.ok === false || result.success === false
+        || ['error', 'failed', 'failure'].indexOf(status) >= 0;
+    if (failed || !requestedId || deletedId !== requestedId) {
+        const backendError = result.error && typeof result.error === 'object'
+            ? result.error : {};
+        const message = typeof result.error === 'string'
+            ? result.error : backendError.message || backendError.details
+            || result.message || result.details;
+        const error = new Error(message || (failed
+            ? 'The server could not delete the certificate.'
+            : 'The server did not confirm deletion of certificate ' + requestedId + '.'));
+        error.action = 'deleteCertificate';
+        error.serverError = error.message;
+        throw error;
+    }
+    return Object.assign({}, result, {
+        ok: true,
+        success: true,
+        status: 'ok',
+        deletedId: deletedId
+    });
+}
+
+function normalizeExamFormResponse(response) {
+    const source = response && typeof response === 'object' && !Array.isArray(response)
+        ? response : {};
+    const data = source.data && typeof source.data === 'object' && !Array.isArray(source.data)
+        ? source.data : {};
+    const normalized = Object.assign({}, source, data);
+    function findRecords(value, depth) {
+        if (Array.isArray(value)) return value;
+        if (!value || typeof value !== 'object' || depth > 3) return [];
+        const keys = ['records', 'students', 'items', 'data'];
+        for (let i = 0; i < keys.length; i++) {
+            const candidate = value[keys[i]];
+            if (Array.isArray(candidate)) return candidate;
+            const nested = findRecords(candidate, depth + 1);
+            if (nested.length) return nested;
+        }
+        return [];
+    }
+    const status = String(normalized.status || '').trim().toLowerCase();
+    const failed = normalized.success === false || normalized.ok === false
+        || /^(false|0|no)$/i.test(String(normalized.success || normalized.ok || '').trim())
+        || ['error', 'failed', 'failure'].indexOf(status) >= 0;
+    const succeeded = !failed;
+    normalized.success = succeeded;
+    normalized.ok = succeeded;
+    normalized.status = failed ? (status || 'error') : 'success';
+    const rows = findRecords(normalized, 0);
+    normalized.records = normalizeListResponse(rows);
+    normalized.config = normalized.config && typeof normalized.config === 'object'
+        && !Array.isArray(normalized.config) ? normalized.config : {};
+    normalized.assignedSubjectCodes = normalizeListResponse(normalized.assignedSubjectCodes);
+    return normalized;
+}
+
+function normalizeRegistrarForwardedFormsResponse(response) {
+    const source = response && typeof response === 'object' && !Array.isArray(response)
+        ? response : {};
+    function findRecords(value, depth) {
+        if (Array.isArray(value)) return value;
+        if (!value || typeof value !== 'object' || depth > 4) return [];
+        if (Array.isArray(value.records)) return value.records;
+        if (Array.isArray(value.forms)) return value.forms;
+        for (const key of ['data', 'payload', 'result']) {
+            const records = findRecords(value[key], depth + 1);
+            if (records.length || Array.isArray(value[key])
+                || Array.isArray(value[key] && value[key].records)
+                || Array.isArray(value[key] && value[key].forms)) return records;
+        }
+        return [];
+    }
+    return Object.assign({}, source, { records: findRecords(response, 0) });
 }
 
 function formatStudyVisitorTimestamp(date) {
@@ -519,7 +1016,8 @@ function facultyRole(item) {
 
 function isAllowedFacultyRole(role) {
     const normalizedRole = String(role || '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim();
-    return ['FACULTY', 'HOD', 'ADMIN'].indexOf(normalizedRole) >= 0;
+    return ['FACULTY', 'HOD', 'ADMIN', 'MENTOR', 'CLASS MENTOR', 'HEAD OF DEPARTMENT']
+        .indexOf(normalizedRole) >= 0;
 }
 
 function isStudyMaterialFacultyRecord(item) {
@@ -1074,8 +1572,12 @@ function normalizeTasksResponse(res) {
 
 function normalizeLoginResult(res) {
     const result = res && typeof res === 'object' ? res : {};
+    const authToken = authTokenFrom(result) || authTokenFrom(result.session);
     return Object.assign({}, result, {
         success: result.success === true || result.status === 'success',
+        token: authToken,
+        sessionToken: authToken,
+        authToken: authToken,
         message: typeof result.message === 'string' && result.message
             ? result.message
             : 'Unable to sign in. Please try again.'
@@ -1123,6 +1625,9 @@ async function notifyLogout(oldToken) {
 
 window.APP_SCRIPT_URL = APP_SCRIPT_URL;
 window.SESS_KEY = SESS_KEY;
+window.persistAuthSession = persistAuthSession;
+window.readPersistedAuthSession = readPersistedAuthSession;
+window.clearPersistedAuthSession = clearPersistedAuthSession;
 window.READ_ACTIONS = READ_ACTIONS;
 window.PORTAL_READ_ACTIONS = PORTAL_READ_ACTIONS;
 window.SEMS = SEMS;

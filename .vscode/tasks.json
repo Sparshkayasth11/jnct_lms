@@ -1,0 +1,362 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Snapshot fill-in CSS",
+			"type": "shell",
+			"command": "Copy-Item C:\\tomcat\\css\\certificate-ui.css C:\\Users\\spars\\.copilot\\session-state\\eac134c5-94ac-4391-ac1b-d1ec136f00c2\\certificate-ui-before-rows.css; git status --short -- css/certificate-ui.css css/certificate.css css/style.css; git --no-pager diff -- css/certificate-ui.css",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build centered certificate rows",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Show certificate CSS diff",
+			"type": "shell",
+			"command": "git --no-pager diff --no-index -- C:\\Users\\spars\\.copilot\\session-state\\eac134c5-94ac-4391-ac1b-d1ec136f00c2\\certificate-ui-before-rows.css C:\\tomcat\\css\\certificate-ui.css; git --no-pager diff -- css/certificate-ui.css; git status --short -- css/certificate-ui.css css/certificate.css css/style.css jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Clean CSS snapshot",
+			"type": "shell",
+			"command": "Remove-Item -LiteralPath C:\\Users\\spars\\.copilot\\session-state\\eac134c5-94ac-4391-ac1b-d1ec136f00c2\\certificate-ui-before-rows.css; git status --short -- css/certificate-ui.css css/certificate.css css/style.css jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate layout",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Rebuild and retest certificates",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check final certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Rebuild and retest certificate changes",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify protected certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate polish",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Confirm protected stylesheet status",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate print order",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check final modified files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify row grid and print order",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Rebuild certificate bundle and tests",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Report certificate file status",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Final build and test verification",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Rerun certificate build and tests",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Final certificate file status",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate finish",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "List final certificate changes",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test replacement stylesheet",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test clean certificate UI",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "List modified certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate-ui.css css/certificate.css css/style.css js/certificates.js build-embed.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate UI fixes",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check final UI file status",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test responsive certificate preview",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify responsive preview files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check certificate CSS status",
+			"type": "shell",
+			"command": "git status --short -- css/certificate-ui.css css/certificate.css css/style.css js/certificates.js build-embed.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Rebuild and test certificate polish",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Final certificate CSS status",
+			"type": "shell",
+			"command": "git status --short -- css/certificate-ui.css css/certificate.css css/style.css js/certificates.js build-embed.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect certificate worktree",
+			"type": "shell",
+			"command": "git status --short -- css/certificate-ui.css css/certificate.css css/style.css js/certificates.js build-embed.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate CSS polish",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "List changed certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test responsive preview",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate styling",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check modified certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build and test certificate refinements",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Confirm changed certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build test certificate visual tune",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Rebuild and verify certificate output",
+			"type": "shell",
+			"command": "node build-embed.js; node --test",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Report final certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Remove certificate validation scratch",
+			"type": "shell",
+			"command": "$png = 'C:\\Users\\spars\\.copilot\\session-state\\eac134c5-94ac-4391-ac1b-d1ec136f00c2\\certificate-preview-validation.png'; $pdf = 'C:\\Users\\spars\\.copilot\\session-state\\eac134c5-94ac-4391-ac1b-d1ec136f00c2\\certificate-preview-validation.pdf'; if (Test-Path -LiteralPath $png) { Remove-Item -LiteralPath $png }; if (Test-Path -LiteralPath $pdf) { Remove-Item -LiteralPath $pdf }; 'Validation scratch files removed if present.'",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check changed certificate files",
+			"type": "shell",
+			"command": "git status --short -- css/certificate.css css/certificate-ui.css css/style.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Rebuild embed and test",
+			"type": "shell",
+			"command": "node build-embed.js; if ($?) { node --test }",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check enrollment change status",
+			"type": "shell",
+			"command": "git status --short -- css/certificate-ui.css js/certificates.js tests/certificate-embed.test.js jnct-lms-google-site-embed.html css/certificate.css css/style.css",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect worktree for access-control task",
+			"type": "shell",
+			"command": "git status --short; Get-ChildItem -Name package.json, package-lock.json, tests, code.gs, index.html, js\\api.js, js\\app.js, js\\certificates.js -ErrorAction SilentlyContinue",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect relevant worktree status",
+			"type": "shell",
+			"command": "git status --short -- index.html js/app.js code.gs js/certificates.js js/api.js css/certificate.css css/certificate-ui.css css/style.css jnct-lms-google-site-embed.html tests",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check JavaScript syntax",
+			"type": "shell",
+			"command": "node --check js/api.js; if ($?) { node --check js/app.js; if ($?) { node --check js/certificates.js } }",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify access change file status",
+			"type": "shell",
+			"command": "git status --short -- code.gs index.html js/app.js js/api.js js/certificates.js tests jnct-lms-google-site-embed.html css/certificate.css css/certificate-ui.css css/style.css",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Check exam view worktree status",
+			"type": "shell",
+			"command": "git status --short -- index.html js tests code.gs css/certificate.css css/style.css jnct-lms-google-site-embed.html",
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

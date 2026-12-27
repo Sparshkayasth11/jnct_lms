@@ -10,7 +10,11 @@
     <title>JNCT Bhopal | CSE - AI &amp; Data Science</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/certificate.css">
+    <link rel="stylesheet" href="css/certificate-ui.css">
+    <link rel="stylesheet" href="css/course-completion-certificate.css">
+    <link rel="stylesheet" href="css/achievement-certificate.css">
     <link rel="stylesheet" href="css/toast.css">
+    <link rel="stylesheet" href="css/student360.css">
      <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -135,18 +139,23 @@
                 <button type="button" class="home-tile" onclick="showPortalResource('academic-calendar')"><span class="home-tile-icon tile-cyan"><i class="fas fa-calendar-check" aria-hidden="true"></i></span><span>Academic Calendar</span></button>
                 <button type="button" class="home-tile" onclick="showPortalResource('training-placement')"><span class="home-tile-icon tile-orange"><i class="fas fa-briefcase" aria-hidden="true"></i></span><span>T &amp; P</span></button>
                 <button type="button" class="home-tile" onclick="showPortalResource('co-po-pso')"><span class="home-tile-icon tile-slate"><i class="fas fa-chart-pie" aria-hidden="true"></i></span><span>CO-PO-PSO</span></button>
+                <button type="button" class="home-tile" onclick="showPortalResource('sdg')"><span class="home-tile-icon tile-emerald"><i class="fas fa-earth-asia" aria-hidden="true"></i></span><span>SDG</span></button>
+                <button type="button" class="home-tile" onclick="showPortalResource('credits')"><span class="home-tile-icon tile-rose"><i class="fas fa-heart" aria-hidden="true"></i></span><span>Credits</span></button>
             </div>
             <div class="home-info-row">
                 <span class="home-info-label">EXTERNAL &amp; INFO</span>
                 <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="home-info-link"><i class="fab fa-instagram" aria-hidden="true"></i> Instagram <i class="fas fa-arrow-up-right-from-square home-external-icon" aria-hidden="true"></i></a>
                 <button type="button" class="home-info-link" onclick="showHomeLanding();document.getElementById('aboutDepartment').scrollIntoView({behavior:'smooth'})"><i class="fas fa-circle-info" aria-hidden="true"></i> About Dept</button>
-                <button type="button" class="home-info-link" onclick="document.getElementById('homeCredits').scrollIntoView({behavior:'smooth'})"><i class="fas fa-heart" aria-hidden="true"></i> Credits</button>
             </div>
         </section>
 
         <section id="portalResourceView" class="home-section home-study-section hidden">
-            <div id="portalResourceBackRow" class="mb-5">
+            <div id="portalResourceBackRow" class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <button id="portalResourceBack" type="button" class="home-outline-button" onclick="showPortalLauncher()">&lt; Back</button>
+                <div id="portalTabTopActions" class="hidden flex min-w-0 flex-wrap items-center gap-3">
+                    <h1 id="portalResourceTopTitle" class="text-xl font-extrabold text-gray-800"></h1>
+                    <button id="portalResourceRefresh" type="button" onclick="refreshPortalResourceView()" class="home-outline-button"><i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh</button>
+                </div>
             </div>
             <div id="portalGenericResourceHeading" class="home-section-heading">
                 <span id="portalResourceEyebrow" class="home-eyebrow">DEPARTMENT RESOURCES</span>
@@ -193,7 +202,7 @@
             </label>
             <p id="studyVisitorMessage" class="hidden mb-3 text-sm font-semibold text-red-600" role="alert"></p>
             <div class="flex justify-end gap-3">
-                <button id="studyVisitorCancel" type="button" class="hidden rounded-lg border px-4 py-2 font-bold text-gray-600" onclick="closeStudyVisitorProfile()">Cancel</button>
+                <button id="studyVisitorCancel" type="button" class="rounded-lg border px-4 py-2 font-bold text-gray-600" onclick="closeStudyVisitorProfile()">Back to Portal</button>
                 <button id="studyVisitorSubmit" type="submit" class="rounded-lg bg-blue-800 px-5 py-2 font-bold text-white"><span id="studyVisitorSubmitText">Register &amp; Continue</span></button>
             </div>
         </form>
@@ -250,6 +259,8 @@
                         <button onclick="showStaffAnnouncements()" class="nav-btn" id="btnStaffAnn"><i class="fas fa-bullhorn w-6"></i> Announcements</button>
                         <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 mt-4">View Records</h3>
                         <button onclick="showStaffSubjects()" class="nav-btn" id="btnStaffSubs"><i class="fas fa-book w-6"></i> <span id="staffSubLabel">My Subjects</span></button>
+                        <button onclick="showFacultyPerformance()" class="nav-btn" id="btnFacultyPerformance"><i class="fas fa-chart-bar w-6"></i> Student Performance</button>
+                        <button onclick="showMentorInternshipProjects()" class="nav-btn" id="btnMentorInternshipProjects"><i class="fas fa-briefcase w-6"></i> Internship &amp; Projects</button>
                         <button onclick="showFdpr()" class="nav-btn" id="btnFdpr"><i class="fas fa-clipboard-list w-6"></i> <span id="fdprLabel">My FDPR</span></button>
                         <button onclick="showExamWorkflow()" class="nav-btn" id="btnExamWorkflow"><i class="fas fa-file-signature w-6"></i> Exam Form Forward</button>
 <button onclick="showStaffProfiles()" class="nav-btn hidden" id="btnStaffProf"><i class="fas fa-address-card w-6"></i> Student Profiles <span id="pfBadge" class="hidden ml-1 text-[10px] bg-red-500 text-white rounded-full px-2 py-0.5"></span></button>
@@ -257,16 +268,43 @@
 
                     <div id="studentNav" class="hidden">
                         <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Performance Dashboard</h3>
-                        <button onclick="showStudentPerformance()" class="nav-btn active" id="btnPerf"><i class="fas fa-chart-line w-6"></i> My Performance</button>
+                        <button onclick="showStudentPerformance(true)" class="nav-btn active" id="btnPerf"><i class="fas fa-chart-line w-6"></i> My Performance</button>
                         <button onclick="showExamWorkflow()" class="nav-btn" id="btnStudentExam"><i class="fas fa-file-signature w-6"></i> Exam Form Status</button>
 <button onclick="showMyProfile()" class="nav-btn" id="btnMyProf"><i class="fas fa-id-card w-6"></i> My Profile</button>
                         <button onclick="showMyCourses()" class="nav-btn" id="btnMyCourses"><i class="fas fa-graduation-cap w-6"></i> My Courses <span id="courseCount" class="hidden ml-1 text-[10px] bg-blue-600 text-white rounded-full px-2 py-0.5"></span></button>
+<button onclick="showStudentInternshipProjects()" class="nav-btn" id="btnStudentInternshipProjects"><i class="fas fa-briefcase w-6"></i> Internship &amp; Projects <span id="studentInternshipProjectCount" class="ml-1 text-[10px] bg-blue-600 text-white rounded-full px-2 py-0.5">0</span></button>
+<button onclick="showCertificates()" class="nav-btn" id="btnStudentCertificates"><i class="fas fa-award w-6"></i> Certificates</button>
                         <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 mt-4">General Info</h3>
                         <button onclick="showStudentAnnouncements(this)" class="nav-btn" id="btnStuAnn"><i class="fas fa-bullhorn w-6"></i> Announcements <span id="annCount" class="hidden ml-1 text-[10px] bg-blue-600 text-white rounded-full px-2 py-0.5"></span></button>
                         <button onclick="showMentorInfo(this)" class="nav-btn"><i class="fas fa-user-tie w-6"></i> Mentor &amp; HOD</button>
                         <button onclick="loadGeneral('Academic_Calendar', this)" class="nav-btn"><i class="fas fa-calendar w-6"></i> Academic Calendar</button>
                         <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 mt-4">My Subjects</h3>
                         <div id="studentSubjectNavs"></div>
+                    </div>
+
+                    <div id="certificatesNav" class="hidden mb-4">
+                        <button onclick="showCertificates()" class="nav-btn" id="btnCertificates">
+                            <i class="fas fa-award w-6"></i> Certificates
+                        </button>
+                    </div>
+
+                    <div id="registrarNav" class="hidden">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Registrar</h3>
+                        <button onclick="showRegistrarForwardedForms()" class="nav-btn" id="btnRegistrarForms">
+                            <i class="fas fa-file-circle-check w-6"></i> Forwarded Exam Forms
+                        </button>
+                    </div>
+
+                    <div id="desktopPortalNav" class="hidden" role="navigation" aria-label="Portal content tabs">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Portal Content</h3>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="timetable" onclick="showDesktopPortalTab('timetable')"><i class="fas fa-calendar-days w-6"></i> Timetable</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="events" onclick="showDesktopPortalTab('events')"><i class="fas fa-bullhorn w-6"></i> Events</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="projects" onclick="showDesktopPortalTab('projects')"><i class="fas fa-diagram-project w-6"></i> Projects</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="scheme-syllabus" onclick="showDesktopPortalTab('scheme-syllabus')"><i class="fas fa-file-lines w-6"></i> Scheme and Syllabus</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="academic-calendar" onclick="showDesktopPortalTab('academic-calendar')"><i class="fas fa-calendar-check w-6"></i> Academic Calendar</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="training-placement" onclick="showDesktopPortalTab('training-placement')"><i class="fas fa-briefcase w-6"></i> T &amp; P</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="co-po-pso" onclick="showDesktopPortalTab('co-po-pso')"><i class="fas fa-chart-pie w-6"></i> CO-PO-PSO</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="sdg" onclick="showDesktopPortalTab('sdg')"><i class="fas fa-earth-asia w-6"></i> SDG</button>
                     </div>
                 </div>
             </div>
@@ -286,6 +324,55 @@
                 <div id="errorBox" class="hidden bg-red-50 border border-red-200 text-red-700 rounded p-4 mb-4 text-sm font-semibold"></div>
 
                 <div id="welcomePanel" class="text-center py-16 text-gray-500"><i class="fas fa-shield-alt text-5xl mb-4 text-gray-300"></i><p class="text-lg">Authentication Successful. Select an action from the menu.</p></div>
+
+                <div id="desktopPortalManagerPanel" class="hidden">
+                    <section class="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4 md:p-6">
+                        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-extrabold text-blue-950">Add or Edit Portal Content</h2>
+                                <p id="desktopPortalFormHelp" class="mt-1 text-sm text-blue-800">Add a public resource card for the selected tab.</p>
+                            </div>
+                            <button type="button" onclick="resetDesktopPortalItemForm()" class="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-bold text-blue-800">New Item</button>
+                        </div>
+                        <form id="desktopPortalItemForm" onsubmit="saveDesktopPortalItem(event)">
+                            <input id="desktopPortalItemId" type="hidden">
+                            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <label id="desktopPortalTitleField" class="text-sm font-bold text-gray-700 md:col-span-2"><span id="desktopPortalTitleLabel">Title</span> *
+                                    <input id="desktopPortalItemTitle" type="text" required maxlength="200" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal" placeholder="Resource title">
+                                </label>
+                                <label id="desktopPortalCategoryField" class="text-sm font-bold text-gray-700"><span id="desktopPortalCategoryLabel">Category</span>
+                                    <input id="desktopPortalItemCategory" type="text" maxlength="120" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal" placeholder="Optional category or role">
+                                </label>
+                                <label id="desktopPortalSemesterField" class="text-sm font-bold text-gray-700">Semester
+                                    <input id="desktopPortalItemSemester" type="text" maxlength="40" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal" placeholder="Optional, e.g. Semester 1">
+                                </label>
+                                <label id="desktopPortalUrlField" class="text-sm font-bold text-gray-700 md:col-span-2">Link / URL
+                                    <input id="desktopPortalItemUrl" type="url" maxlength="1000" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal" placeholder="https://...">
+                                </label>
+                                <label id="desktopPortalBadgeField" class="text-sm font-bold text-gray-700">Badge
+                                    <select id="desktopPortalItemBadge" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal">
+                                        <option value="">No badge</option><option value="NEW">NEW</option><option value="FEATURED">FEATURED</option>
+                                    </select>
+                                </label>
+                                <label id="desktopPortalDescriptionField" class="text-sm font-bold text-gray-700 md:col-span-2">Description / Contribution
+                                    <textarea id="desktopPortalItemDescription" rows="3" maxlength="2000" class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal" placeholder="Optional note, contribution, or tech stack"></textarea>
+                                </label>
+                            </div>
+                            <div class="mt-4 flex flex-wrap items-center gap-3">
+                                <button id="desktopPortalItemSave" type="submit" class="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-blue-800"><i class="fas fa-save mr-1"></i> Save Changes</button>
+                                <button type="button" onclick="resetDesktopPortalItemForm()" class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-bold text-gray-700">Cancel</button>
+                                <p id="desktopPortalItemMessage" class="w-full text-sm font-semibold text-gray-600 md:w-auto" role="status" aria-live="polite"></p>
+                            </div>
+                        </form>
+                    </section>
+                    <section class="rounded-xl border border-gray-200 bg-white p-4 md:p-6">
+                        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                            <div><h2 class="text-lg font-extrabold text-gray-800">Uploaded Items</h2><p id="desktopPortalItemsCount" class="mt-1 text-sm text-gray-500"></p></div>
+                            <button type="button" onclick="showDesktopPortalTab(desktopPortalActiveTab, true)" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700"><i class="fas fa-sync-alt mr-1"></i> Refresh</button>
+                        </div>
+                        <div id="desktopPortalItems" class="space-y-3" aria-live="polite"></div>
+                    </section>
+                </div>
 
                 <div id="pwdPanel" class="hidden max-w-md">
                     <div class="bg-blue-50 p-6 rounded-lg border border-blue-100">
@@ -423,6 +510,69 @@
                     <div id="staffMaterialsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
                 </div>
 
+                <div id="facultyPerformancePanel" class="hidden">
+                    <div class="flex flex-col md:flex-row gap-3 mb-4 items-stretch md:items-center">
+                        <select id="facultyPerformanceSubject" class="p-2 border rounded bg-gray-50 font-semibold flex-1">
+                            <option value="">Loading assigned subjects...</option>
+                        </select>
+                        <button type="button" onclick="refreshFacultyPerformance()" class="bg-gray-100 border px-4 py-2 rounded font-bold text-gray-700">
+                            <i class="fas fa-sync-alt mr-1"></i> Refresh
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="facultyPerformanceSave" onclick="saveFacultyPerformance()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold whitespace-nowrap" disabled>
+                                <i class="fas fa-save mr-1"></i> Save Changes
+                            </button>
+                            <span id="facultyPerformanceUnsavedBadge" class="hidden rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-bold whitespace-nowrap" aria-live="polite"></span>
+                        </div>
+                    </div>
+                    <p id="facultyPerformanceInfo" class="text-sm text-gray-500 mb-3"></p>
+                    <div id="facultyPerformanceColumnModes" class="faculty-performance-mode-bar flex flex-wrap gap-2 mb-3" role="group" aria-label="Performance columns">
+                        <button type="button" data-column-mode="all" class="faculty-performance-mode" aria-pressed="false">All Columns</button>
+                        <button type="button" data-column-mode="core" class="faculty-performance-mode is-active" aria-pressed="true">Core (Att + MST1/2)</button>
+                        <button type="button" data-column-mode="assignment-quiz" class="faculty-performance-mode" aria-pressed="false">Assignments &amp; Quizzes</button>
+                        <button type="button" data-column-mode="labs" class="faculty-performance-mode" aria-pressed="false">Labs (L1–L10+)</button>
+                        <label class="faculty-performance-toggle">
+                            <input type="checkbox" id="facultyPerformanceHideEmptyLabs">
+                            <span>Hide Empty/Unused Lab Columns</span>
+                        </label>
+                    </div>
+                    <div class="faculty-performance-filters flex flex-wrap gap-3 mb-3 items-center">
+                        <input type="search" id="facultyPerformanceSearch" class="p-2 border rounded flex-1 min-w-[210px]" placeholder="Search Enrollment / Name" aria-label="Search enrollment or student name">
+                        <label class="faculty-performance-toggle">
+                            <input type="checkbox" id="facultyPerformancePendingOnly">
+                            <span>Pending / Unfilled Only</span>
+                        </label>
+                        <label class="faculty-performance-page-size">
+                            <span>Rows</span>
+                            <select id="facultyPerformancePageSize" class="p-2 border rounded bg-white">
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                                <option value="all">All</option>
+                            </select>
+                        </label>
+                    </div>
+                    <p id="facultyPerformanceStatus" class="text-sm font-semibold mb-3 text-gray-500" aria-live="polite"></p>
+                    <div id="facultyPerformanceTableWrap" class="faculty-performance-table-wrap max-h-[65vh] overflow-auto border rounded-lg" aria-busy="false">
+                        <div id="facultyPerformanceLoading" class="faculty-performance-loading hidden" role="status" aria-live="polite">
+                            <span class="fas fa-spinner fa-spin" aria-hidden="true"></span>
+                            <span>Fetching Data...</span>
+                        </div>
+                        <table class="faculty-performance-table min-w-full text-sm">
+                            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                                <tr id="facultyPerformanceHead"></tr>
+                            </thead>
+                            <tbody id="facultyPerformanceBody" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+                        <span id="facultyPerformancePageInfo" class="text-sm text-gray-500" aria-live="polite"></span>
+                        <div class="flex gap-2">
+                            <button type="button" id="facultyPerformancePrev" class="border rounded px-3 py-1.5 font-semibold" disabled>Previous</button>
+                            <button type="button" id="facultyPerformanceNext" class="border rounded px-3 py-1.5 font-semibold" disabled>Next</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="fdprPanel" class="hidden">
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
                         <select id="fdpr-fac" class="p-2 border rounded bg-gray-50"><option value="">All Faculty</option></select>
@@ -434,6 +584,128 @@
                     <div class="overflow-x-auto"><table class="min-w-full text-left border text-sm">
                         <thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="p-2">Date</th><th class="p-2">Faculty</th><th class="p-2">Subject</th><th class="p-2">Time / Room</th><th class="p-2">Topics covered</th></tr></thead>
                         <tbody id="fdprBody" class="divide-y"></tbody></table></div>
+                </div>
+
+                <div id="mentorInternshipProjectsPanel" class="hidden min-w-0 max-w-full">
+                    <section class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
+                        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900">Internship &amp; Projects</h2>
+                                <p class="mt-1 text-sm text-slate-500">Manage internship records and project groups. Assigned Project Guides can update evaluations and group leaders.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="mentorInternshipProjectSemester" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold" aria-label="Filter internship and project records by semester"></select>
+                                <button id="mentorInternshipProjectRefresh" type="button" onclick="showMentorInternshipProjects(true)"
+                                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50">
+                                    <i class="fas fa-sync-alt mr-1" aria-hidden="true"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Internship and project records">
+                            <button id="mentorInternshipProjectInternshipTab" type="button" role="tab"
+                                aria-selected="true" onclick="setMentorInternshipProjectTab('internship')"
+                                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">Internship</button>
+                            <button id="mentorInternshipProjectProjectsTab" type="button" role="tab"
+                                aria-selected="false" onclick="setMentorInternshipProjectTab('projects')"
+                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">Projects</button>
+                        </div>
+                        <div id="mentorInternshipProjectGroupBar" class="mb-3 hidden rounded-lg border border-blue-200 bg-blue-50 p-3">
+                            <h3 class="mb-2 text-sm font-extrabold text-slate-800">+ Create / Assign Group</h3>
+                            <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+                                <div class="min-w-0">
+                                    <label for="mentorInternshipProjectGroupId" class="text-xs font-bold text-slate-600">Group ID</label>
+                                    <div class="mt-1 flex gap-2">
+                                        <input id="mentorInternshipProjectGroupId" type="text" maxlength="80"
+                                            class="w-full min-w-0 rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal"
+                                            placeholder="G-01">
+                                        <button id="mentorInternshipProjectLoadGroup" type="button"
+                                            class="whitespace-nowrap rounded border border-blue-300 bg-white px-3 py-2 text-xs font-bold text-blue-800">
+                                            Load Group
+                                        </button>
+                                    </div>
+                                </div>
+                                <label class="min-w-0 text-xs font-bold text-slate-600">Project Title / Name
+                                    <input id="mentorInternshipProjectGroupTitle" type="text" maxlength="240"
+                                        class="mt-1 w-full min-w-0 rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal"
+                                        placeholder="Project name">
+                                </label>
+                                <label class="min-w-0 text-xs font-bold text-slate-600">Project Guide
+                                    <select id="mentorInternshipProjectGroupGuide"
+                                        class="mt-1 w-full min-w-0 rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal"></select>
+                                </label>
+                                <div class="rounded-lg border border-slate-200 bg-white p-3 md:col-span-3">
+                                    <label class="text-xs font-bold text-slate-600" for="mentorInternshipProjectGroupLeaderSearch">
+                                        1. Group Leader
+                                    </label>
+                                    <div class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+                                        <input id="mentorInternshipProjectGroupLeaderSearch" type="search"
+                                            class="w-full rounded border border-slate-300 px-3 py-2 text-sm font-normal"
+                                            placeholder="Search enrollment or name">
+                                        <select id="mentorInternshipProjectGroupLeader"
+                                            class="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal"></select>
+                                        <span id="mentorInternshipProjectLeaderBadge"
+                                            class="mentor-internship-project-leader-pill inline-flex min-w-0 items-center justify-center rounded-full bg-amber-100 px-3 py-2 text-xs font-extrabold text-amber-800">Leader: not selected</span>
+                                    </div>
+                                    <p id="mentorInternshipProjectLeaderAssignmentNotice" class="mt-1 hidden text-xs font-semibold text-amber-800" role="status"></p>
+                                </div>
+                                <div class="rounded-lg border border-slate-200 bg-white p-3 md:col-span-2">
+                                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                        <label class="text-xs font-bold text-slate-600" for="mentorInternshipProjectGroupMemberSearch">
+                                            <span id="mentorInternshipProjectGroupMembersLabel">2. Group Members (Unassigned: 0)</span>
+                                        </label>
+                                        <div class="flex items-center gap-3">
+                                            <span id="mentorInternshipProjectMemberCount"
+                                                class="text-xs font-bold text-slate-600">Selected (0)</span>
+                                            <button id="mentorInternshipProjectClearMembers" type="button"
+                                                class="text-xs font-bold text-blue-700 hover:underline">Clear</button>
+                                        </div>
+                                    </div>
+                                    <input id="mentorInternshipProjectGroupMemberSearch" type="search"
+                                        class="mb-2 w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                                        placeholder="Search enrollment or name">
+                                    <div id="mentorInternshipProjectGroupMembers"
+                                        class="max-h-[180px] overflow-y-auto rounded border border-slate-200 p-2"
+                                        aria-label="Select project group members"></div>
+                                    <p id="mentorInternshipProjectMemberAssignmentNotice" class="mt-1 hidden text-xs font-semibold text-amber-800" role="status"></p>
+                                </div>
+                                <div class="flex items-end">
+                                    <button id="mentorInternshipProjectApplyGroup" type="button"
+                                        onclick="applyMentorInternshipProjectGroup()"
+                                        class="w-full rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                                        Apply to Group
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="mentorInternshipProjectGroupMessage" class="mt-2 text-xs text-slate-600"></p>
+                        </div>
+                        <div id="mentorInternshipProjectActions" class="mentor-ip-actions sticky top-0 z-20 -mx-4 mb-3 flex flex-wrap items-center gap-2 border-y border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+                            <button id="mentorInternshipProjectSave" type="button" onclick="saveMentorInternshipProjects()"
+                                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50" disabled>
+                                <i class="fas fa-save mr-1" aria-hidden="true"></i> Save Changes (0)
+                            </button>
+                            <button id="mentorInternshipProjectDiscard" type="button" onclick="discardMentorInternshipProjects()"
+                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50" disabled>
+                                Discard
+                            </button>
+                            <span id="mentorInternshipProjectUnsaved" class="hidden rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800" aria-live="polite"></span>
+                        </div>
+                        <p id="mentorInternshipProjectMessage" class="mb-3 text-sm text-slate-600" role="status" aria-live="polite"></p>
+                        <div id="mentorInternshipProjectProjectFilters" class="mb-2 hidden flex-wrap items-center gap-2">
+                            <label for="mentorInternshipProjectProjectFilter" class="text-xs font-bold text-slate-600">Filter Projects</label>
+                            <select id="mentorInternshipProjectProjectFilter"
+                                class="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm">
+                                <option value="all">All</option>
+                                <option value="grouped">Grouped Only</option>
+                                <option value="unassigned">Unassigned Only</option>
+                            </select>
+                        </div>
+                        <div class="mentor-ip-table-scroll overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                            <table id="mentorInternshipProjectTable" class="mentor-internship-project-grid min-w-[1050px] w-full border-collapse text-left text-sm">
+                                <thead id="mentorInternshipProjectHead" class="bg-slate-100 text-xs uppercase tracking-wide text-slate-600"></thead>
+                                <tbody id="mentorInternshipProjectRows" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
 
                 <div id="studentPerformancePanel" class="hidden min-w-0 max-w-full">
@@ -473,6 +745,24 @@
                     <div id="myCoursesList" class="my-courses-list"></div>
                 </div>
 
+                <div id="studentInternshipProjectsPanel" class="hidden min-w-0 max-w-full">
+                    <section class="student-internship-projects-shell rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
+                        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900">Internship &amp; Projects</h2>
+                                <p id="studentInternshipProjectsSemester" class="mt-1 text-sm text-slate-500"></p>
+                            </div>
+                            <button id="studentInternshipProjectsRefresh" type="button"
+                                onclick="showStudentInternshipProjects(true)"
+                                class="student-internship-projects-refresh rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50">
+                                <i class="fas fa-sync-alt mr-1" aria-hidden="true"></i> Refresh
+                            </button>
+                        </div>
+                        <p id="studentInternshipProjectsMessage" class="mb-3 text-sm text-amber-800" role="status" aria-live="polite"></p>
+                        <div id="studentInternshipProjectsList" class="space-y-4"></div>
+                    </section>
+                </div>
+
                 <div id="studentAnnPanel" class="hidden min-w-0 max-w-full"><div id="annListStudent" class="space-y-3"></div></div>
                 <div id="mentorPanel" class="hidden min-w-0 max-w-full"><div id="mentorCards" class="mentor-cards-grid"></div></div>
                 <div id="studentSubjectPanel" class="hidden min-w-0 max-w-full"><div id="materialsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div></div>
@@ -483,37 +773,296 @@
 <div id="studentProfilePanel" class="hidden"><div id="pfMine"></div></div>
 
 <div id="staffProfilePanel" class="hidden">
-    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 mb-6 flex flex-col md:flex-row gap-3">
-        <input type="text" id="pf-enr" class="p-2 border rounded flex-1" placeholder="Enter Enrollment No. to open student profile">
-        <button id="pf-open-btn" onclick="openStaffProfile($('pf-enr').value)" class="bg-blue-600 text-white px-6 py-2 rounded font-bold"><i class="fas fa-search mr-1"></i> Open</button>
-        <button type="button" onclick="showStaffProfiles(true)" class="bg-gray-100 border px-4 py-2 rounded font-bold text-gray-700"><i class="fas fa-sync-alt mr-1"></i> Refresh</button>
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm mb-6">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Student Information Search</h2>
+                <p class="text-sm text-slate-500 mt-1">Search by enrollment number or student name.</p>
+            </div>
+        </div>
+        <form id="student360SearchForm" class="flex flex-col sm:flex-row gap-2">
+            <input id="student360SearchQuery" type="search" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2"
+                placeholder="Enrollment No. or student name" aria-label="Search student by enrollment number or name" autocomplete="off">
+            <button id="student360SearchButton" type="submit" class="rounded-lg bg-blue-700 px-5 py-2 font-bold text-white">
+                <i class="fas fa-search mr-1" aria-hidden="true"></i> Search
+            </button>
+        </form>
+        <p id="student360SearchMessage" class="mt-3 text-sm text-slate-500" aria-live="polite"></p>
+        <div id="student360SearchResults" class="mt-3 space-y-2"></div>
+        <div id="student360Card" class="mt-5"></div>
+    </section>
+    <section class="mb-6">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-gray-800"><i class="fas fa-inbox mr-1"></i> Pending profile update requests <span id="pfReqCount" class="text-sm text-gray-400"></span></h3>
+            <button type="button" onclick="showStaffProfiles(true)" class="bg-gray-100 border px-3 py-2 rounded font-bold text-gray-700 text-sm">
+                <i class="fas fa-sync-alt mr-1"></i> Refresh requests
+            </button>
+        </div>
+        <div id="pfReq" class="space-y-3 mb-4"></div>
+        <div id="pfView"></div>
+    </section>
+    <div id="student360Modal" class="hidden fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="student360ModalTitle">
+        <div class="mx-auto flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-white shadow-2xl" style="box-sizing:border-box;max-width:min(980px, 100%);width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;">
+            <div class="flex shrink-0 items-start justify-between gap-3 border-b p-4 sm:p-6">
+                <div>
+                    <h2 id="student360ModalTitle" class="text-xl font-extrabold text-slate-900">Edit Student 360 Data</h2>
+                    <p id="student360ModalEnrollment" class="mt-1 text-sm text-slate-500"></p>
+                </div>
+                <button type="button" data-student360-close class="rounded-lg border px-3 py-2 text-sm font-bold text-slate-600">Close</button>
+            </div>
+            <form id="student360EditForm" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style="display:flex;flex:1 1 auto;min-height:0;overflow:hidden;">
+                <div id="student360EditFields" class="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" style="box-sizing:border-box;overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;"></div>
+                <div class="shrink-0 border-t bg-white p-4 sm:p-6">
+                    <p id="student360SaveMessage" class="mb-3 text-sm" aria-live="polite"></p>
+                    <div class="flex flex-wrap justify-end gap-2">
+                    <button type="button" data-student360-close class="rounded-lg border px-4 py-2 font-bold text-slate-700">Cancel</button>
+                    <button id="student360SaveButton" type="submit" class="rounded-lg bg-green-700 px-5 py-2 font-bold text-white">Save Student Data</button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
-    <h3 class="font-bold text-gray-800 mb-2"><i class="fas fa-inbox mr-1"></i> Pending update requests <span id="pfReqCount" class="text-sm text-gray-400"></span></h3>
-    <div id="pfReq" class="space-y-3 mb-8"></div>
-    <div id="pfView"></div>
 </div>
                 <div id="examWorkflowPanel" class="hidden min-w-0 max-w-full">
                     <div class="flex flex-col md:flex-row md:items-center gap-3 mb-5">
                         <p id="examWorkflowHelp" class="text-sm text-gray-600 flex-1"></p>
                         <select id="examSemSelect" class="p-2 border rounded bg-gray-50 font-semibold md:w-48" aria-label="Semester"></select>
-                        <select id="examSubjectSelect" class="hidden p-2 border rounded bg-gray-50 font-semibold md:w-64" aria-label="Assigned subject"></select>
-                        <button type="button" onclick="showExamWorkflow(true)" class="bg-blue-600 text-white px-4 py-2 rounded font-bold"><i class="fas fa-sync-alt mr-1"></i> Refresh</button>
+                        <button id="examRefreshButton" type="button" class="bg-blue-600 text-white px-4 py-2 rounded font-bold"><i class="fas fa-sync-alt mr-1"></i> Refresh</button>
                     </div>
                     <div id="examSemesterConfig" class="hidden rounded-lg border border-purple-200 bg-purple-50 p-4 mb-5">
                         <h3 class="font-bold text-purple-900 mb-3">Semester activation</h3>
                         <div id="examSemesterToggles" class="flex flex-wrap gap-3" aria-live="polite"></div>
                     </div>
-                    <div id="examStageFilters" class="hidden flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Exam form stage filter">
-                        <button type="button" class="exam-stage-tab active" data-stage="All / Overall">All / Overall</button>
-                        <button type="button" class="exam-stage-tab" data-stage="Waiting for Faculty">Waiting for Faculty</button>
-                        <button type="button" class="exam-stage-tab" data-stage="Ready for Mentor">Ready for Mentor</button>
-                        <button type="button" class="exam-stage-tab" data-stage="Ready for HOD">Ready for HOD</button>
-                        <button type="button" class="exam-stage-tab" data-stage="Completed">Forwarded by HOD</button>
-                    </div>
                     <div id="examStatusSummary" class="text-sm text-gray-500 mb-3"></div>
-                    <button id="examExportButton" type="button" onclick="downloadExamCsv()" class="hidden mb-4 rounded bg-emerald-600 px-4 py-2 text-sm font-bold text-white"><i class="fas fa-file-download mr-1"></i> Download Excel / CSV</button>
-                    <div id="examStudentList" class="space-y-3"></div>
+                    <div id="examWorkflowTabs" class="hidden exam-workflow-tabs" role="tablist" aria-label="Exam form records">
+                        <button id="examSubjectsTab" type="button" class="exam-workflow-tab is-active"
+                            role="tab" aria-selected="true" aria-controls="examSubjectsPanel" data-exam-tab="subjects">My Subjects</button>
+                        <button id="examSummaryTab" type="button" class="exam-workflow-tab"
+                            role="tab" aria-selected="false" aria-controls="examSummaryPanel" data-exam-tab="summary">Forwarded Summary</button>
+                        <button id="examStandaloneTab" type="button" class="exam-workflow-tab"
+                            role="tab" aria-selected="false" aria-controls="examStandalonePanel" data-exam-tab="standalone">Internship &amp; Project</button>
+                    </div>
+                    <div id="examRecordsControls" class="hidden exam-record-controls">
+                        <div id="examRecordFilters" class="exam-record-filters">
+                            <input id="examRecordSearch" type="search" class="exam-record-input" placeholder="Search student or enrollment…" aria-label="Search student name or enrollment">
+                            <select id="examSubjectFilter" class="exam-record-input" aria-label="Filter by subject">
+                                <option value="">All subjects</option>
+                            </select>
+                            <select id="examStageFilter" class="exam-record-input" aria-label="Filter by stage">
+                                <option value="All">All stages</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Forwarded">Forwarded</option>
+                            </select>
+                        </div>
+                        <div class="exam-record-toolbar">
+                            <div id="examExportActions" class="exam-export-actions">
+                                <p id="examPaginationSummary" class="exam-record-count" aria-live="polite"></p>
+                                <button id="examExportButton" type="button" onclick="downloadExamCsv('filtered')" class="rounded bg-emerald-700 px-3 py-2 text-xs font-bold text-white"><i class="fas fa-filter mr-1"></i> Export filtered</button>
+                                <button id="examExportAllButton" type="button" onclick="downloadExamCsv('all')" class="rounded bg-emerald-800 px-3 py-2 text-xs font-bold text-white"><i class="fas fa-file-download mr-1"></i> Full semester CSV</button>
+                            </div>
+                            <div id="examFacultySaveActions" class="exam-faculty-save-actions hidden">
+                                <button id="examFacultySaveButton" type="button" class="exam-faculty-save-button" disabled>Save Changes (0)</button>
+                                <span id="examFacultyUnsavedCount" class="exam-record-count" aria-live="polite">0 unsaved changes</span>
+                                <button id="examFacultyDiscardButton" type="button" class="exam-page-button" disabled>Discard</button>
+                            </div>
+                            <div class="exam-pagination" aria-label="Exam form record pagination">
+                                <label class="exam-page-size-label" for="examPageSize">Rows</label>
+                                <select id="examPageSize" class="exam-record-input exam-page-size" aria-label="Rows per page">
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                                <button id="examPagePrev" type="button" class="exam-page-button" aria-label="Previous page">Prev</button>
+                                <button id="examPageNext" type="button" class="exam-page-button" aria-label="Next page">Next</button>
+                            </div>
+                        </div>
+                    </div>
+                    <section id="examSubjectsPanel" role="tabpanel" aria-labelledby="examSubjectsTab">
+                    <div id="examHodStudentFilterBar" class="hidden mb-3 flex flex-wrap items-center gap-3">
+                        <label for="examHodStudentFilter" class="text-sm font-bold text-gray-700">Student status</label>
+                        <select id="examHodStudentFilter" class="exam-record-input" aria-label="Filter HOD exam forms by student status">
+                            <option value="all">All Students</option>
+                            <option value="forwarded">Forwarded to HOD</option>
+                            <option value="not-forwarded">Not Forwarded</option>
+                            <option value="done">HOD Done</option>
+                        </select>
+                        <label for="examHodActivityFilter" class="text-sm font-bold text-gray-700">Form activity</label>
+                        <select id="examHodActivityFilter" class="exam-record-input" aria-label="Filter HOD students by form activity">
+                            <option value="all">All activity</option>
+                            <option value="activity">Has Form / Activity</option>
+                            <option value="none">No Form Submitted</option>
+                        </select>
+                    </div>
+                    <div id="examHodBulkToolbar" class="hidden exam-summary-toolbar">
+                        <p id="examHodBulkCount" class="exam-record-count" aria-live="polite"></p>
+                        <button id="examHodBulkForward" type="button" class="exam-row-action is-hod">
+                            Bulk Approve / Forward
+                        </button>
+                    </div>
+                    <div id="examStudentList" class="min-w-0"></div>
+                    </section>
+                    <section id="examSummaryPanel" class="hidden" role="tabpanel" aria-labelledby="examSummaryTab">
+                        <div class="exam-summary-toolbar">
+                            <p id="examSummaryCounts" class="exam-record-count" aria-live="polite"></p>
+                            <button id="examBulkMentorForward" type="button" class="exam-row-action is-mentor">
+                                Bulk Forward to HOD
+                            </button>
+                        </div>
+                        <div id="examSummaryList" class="min-w-0"></div>
+                    </section>
+                    <section id="examStandalonePanel" class="hidden" role="tabpanel" aria-labelledby="examStandaloneTab">
+                        <div class="exam-record-controls exam-standalone-controls">
+                            <input id="examStandaloneSearch" type="search" class="exam-record-input"
+                                placeholder="Search student or enrollment…" aria-label="Search standalone requirements">
+                            <p id="examStandalonePaginationSummary" class="exam-record-count" aria-live="polite"></p>
+                            <div class="exam-pagination" aria-label="Standalone requirement pagination">
+                                <label class="exam-page-size-label" for="examStandalonePageSize">Rows</label>
+                                <select id="examStandalonePageSize" class="exam-record-input exam-page-size"
+                                    aria-label="Standalone rows per page">
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                                <button id="examStandalonePagePrev" type="button" class="exam-page-button" aria-label="Previous standalone requirements page">Prev</button>
+                                <button id="examStandalonePageNext" type="button" class="exam-page-button" aria-label="Next standalone requirements page">Next</button>
+                            </div>
+                        </div>
+                        <div id="examStandaloneStaff" class="min-w-0"></div>
+                    </section>
                     <div id="examStudentStatus" class="hidden"></div>
+                </div>
+                <div id="certificatePanel" class="hidden min-w-0 max-w-full">
+                    <section id="certificateAccessPanel" class="certificate-issued-card hidden">
+                        <div class="certificate-issued-heading">
+                            <div><h2 class="certificate-section-title">Faculty Certificate Access</h2>
+                                <p class="certificate-section-copy">Allow certificate issuance and optionally restrict each faculty member to one event.</p></div>
+                        </div>
+                        <p id="certificateAccessMessage" class="certificate-form-message" role="status" aria-live="polite"></p>
+                        <div class="certificate-table-wrap">
+                            <table class="certificate-table">
+                                <thead><tr><th>Faculty</th><th>Login ID</th><th>Access</th><th>Assigned Event / Competition</th><th>Save</th></tr></thead>
+                                <tbody id="certificateAccessRows">
+                                    <tr><td class="certificate-table-empty" colspan="5">Faculty access settings will appear here.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                    <section id="certificateStaffView" class="hidden">
+                        <div id="certificateLockedState" class="certificate-empty-state is-error hidden" role="status">
+                            Locked — Request access from HOD/Admin.
+                        </div>
+                        <div id="certificateIssuerWorkspace">
+                        <div class="certificate-staff-grid">
+                            <form id="certificateIssueForm" class="certificate-form-card">
+                                <h2 class="certificate-section-title">Issue a Certificate</h2>
+                                <p class="certificate-section-copy">Student name and department are looked up from the student records.</p>
+                                <div class="certificate-form-grid">
+                                    <label>Semester
+                                        <select id="certificateSemester" class="certificate-input" required>
+                                            <option value="">Select semester</option>
+                                            <option value="1">Semester 1</option><option value="2">Semester 2</option>
+                                            <option value="3">Semester 3</option><option value="4">Semester 4</option>
+                                            <option value="5">Semester 5</option><option value="6">Semester 6</option>
+                                            <option value="7">Semester 7</option><option value="8">Semester 8</option>
+                                        </select>
+                                    </label>
+                                    <label>Enrollment Number
+                                        <input id="certificateEnrollment" class="certificate-input" type="text"
+                                            autocomplete="off" placeholder="Enter enrollment number" required>
+                                        <span id="certificateStudentName" class="certificate-form-hint" aria-live="polite">
+                                            Student name will appear after lookup.
+                                        </span>
+                                    </label>
+                                    <label>Category
+                                        <select id="certificateCategory" class="certificate-input" required>
+                                            <option value="">Select category</option>
+                                            <option>Competition</option><option>Fest</option>
+                                            <option>Sports</option><option>Gaming</option><option>Other</option>
+                                        </select>
+                                    </label>
+                                    <label>Rank / Position
+                                        <input id="certificateRank" class="certificate-input" type="text"
+                                            maxlength="80" placeholder="e.g. 1st, Winner, Participant" required>
+                                    </label>
+                                    <label class="certificate-form-wide">Event Name
+                                        <input id="certificateEventName" class="certificate-input" type="text"
+                                            maxlength="180" aria-describedby="certificateAssignedEventHint" required>
+                                        <span id="certificateAssignedEventHint" class="certificate-form-hint hidden">Assigned by HOD/Admin</span>
+                                    </label>
+                                    <label>Event Date
+                                        <input id="certificateEventDate" class="certificate-input" type="date" required>
+                                    </label>
+                                </div>
+                                <p id="certificateFormMessage" class="certificate-form-message" role="status"></p>
+                                <button id="certificateIssueButton" class="certificate-primary-button" type="submit">
+                                    <i class="fas fa-award" aria-hidden="true"></i> Issue Certificate
+                                </button>
+                            </form>
+                            <div class="certificate-preview-card">
+                                <h2 class="certificate-section-title">Certificate Preview</h2>
+                                <div class="cert-preview-stage">
+                                    <div id="certificatePreview" class="certificate-preview-frame"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="certificate-issued-card">
+                            <div class="certificate-issued-heading">
+                                <div><h2 class="certificate-section-title">Recently Issued</h2>
+                                    <p class="certificate-section-copy">Download, print, or remove a certificate you issued.</p></div>
+                                <button type="button" class="certificate-secondary-button" onclick="showCertificates(true)">
+                                    <i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh
+                                </button>
+                            </div>
+                            <div class="certificate-table-wrap">
+                                <table class="certificate-table">
+                                    <thead><tr><th>Student</th><th>Event</th><th>Category</th><th>Rank</th><th>Date</th><th>Actions</th></tr></thead>
+                                    <tbody id="certificateIssuedRows"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        </div>
+                    </section>
+                    <section id="certificateStudentView" class="hidden">
+                        <div class="certificate-issued-heading">
+                            <div><h2 class="certificate-section-title">My Certificates</h2>
+                                <p class="certificate-section-copy">View and print certificates issued in your name.</p></div>
+                            <button type="button" class="certificate-secondary-button" onclick="showCertificates(true)">
+                                <i class="fas fa-sync-alt" aria-hidden="true"></i> Refresh
+                            </button>
+                        </div>
+                        <div id="certificateStudentCards" class="certificate-student-grid"></div>
+                    </section>
+                </div>
+                <div id="registrarPanel" class="hidden min-w-0 max-w-full">
+                    <div class="registrar-toolbar">
+                        <div class="registrar-filters">
+                            <input id="registrarSearch" type="search" class="registrar-input"
+                                placeholder="Search enrollment or student name"
+                                aria-label="Search forwarded exam forms by enrollment or student name">
+                            <select id="registrarSemester" class="registrar-input"
+                                aria-label="Filter forwarded exam forms by semester">
+                                <option value="">All semesters</option>
+                            </select>
+                        </div>
+                        <div class="registrar-summary">
+                            <span id="registrarCount" class="registrar-count" aria-live="polite">0 forms</span>
+                            <button type="button" id="registrarExport" class="registrar-export" onclick="downloadRegistrarCsv()">
+                                <i class="fas fa-download" aria-hidden="true"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div id="registrarMessage" class="registrar-message" aria-live="polite"></div>
+                    <div class="registrar-table-wrap">
+                        <table class="registrar-table">
+                            <thead><tr>
+                                <th scope="col">Enrollment Number</th>
+                                <th scope="col">Student Name</th>
+                                <th scope="col">Semester</th>
+                                <th scope="col">Branch</th>
+                                <th scope="col">Subjects Forwarded</th>
+                                <th scope="col">Status</th>
+                            </tr></thead>
+                            <tbody id="registrarRows"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -533,6 +1082,7 @@
     <script src="js/toast.js"></script>
     <script src="js/certificate.js"></script>
     <script src="js/courses.js"></script>
+    <script src="js/certificates.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

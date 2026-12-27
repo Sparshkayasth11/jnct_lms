@@ -1,0 +1,9 @@
+.ach-cert-preview {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.ach-cert-print-shell {
+  box-sizing: border-box;
+}

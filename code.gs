@@ -1,4 +1,5 @@
 const SPREADSHEET_ID = '';
+const SPREADSHEET_ID_PROPERTY_ = 'SPREADSHEET_ID';
 
 const SHEET_NAMES = {
   USERS: 'Users',
@@ -32,14 +33,51 @@ const SHEET_NAMES = {
   COURSE_CONTENT: 'Course_Content',
   COURSES: 'Courses',
   EXAM_FORM_CONFIG: 'EXAM_FORM_CONFIG',
-  EXAM_FORM_STATUS: 'EXAM_FORM_STATUS'
+  EXAM_FORM_STATUS: 'EXAM_FORM_STATUS',
+  EXAM_FORM_REQUIREMENTS: 'EXAM_FORM_REQUIREMENTS',
+  INTERNSHIP_PROJECTS: 'Internship & Projects',
+  CERTIFICATES: 'CERTIFICATES'
 };
 
 const MENTOR_HEADERS_ = ['Sem', 'Name', 'Role', 'Email', 'Phone', 'Cabin', 'Photo_URL'];
 const EXAM_FORM_HEADERS_ = ['Timestamp', 'Semester', 'EnrollmentNo', 'StudentName', 'SubjectCode',
-  'SubjectName', 'FacultyName', 'FacultyEmail', 'AssignmentDone', 'QuizDone', 'PracticalDone', 'FacultyForwarded',
-  'FacultyBy', 'MentorLocked', 'MentorBy', 'HodForwarded', 'HodBy', 'CurrentStage'];
+  'SubjectName', 'FacultyName', 'FacultyEmail', 'AssignmentDone', 'QuizDone', 'PracticalDone',
+  'FacultyForwarded', 'FacultyBy', 'MentorLocked', 'MentorBy', 'HodForwarded', 'HodBy',
+  'CurrentStage'];
 const EXAM_FORM_CONFIG_HEADERS_ = ['Timestamp', 'Semester', 'Enabled', 'UpdatedBy'];
+const EXAM_FORM_REQUIREMENT_HEADERS_ = ['Timestamp', 'Semester', 'EnrollmentNo', 'StudentName',
+  'RequirementType', 'RequirementLabel', 'Completed', 'UpdatedBy'];
+const INTERNSHIP_PROJECT_HEADERS_ = [
+  'Type', 'Enrollment', 'Student_Name', 'Semester', 'Group_ID', 'Group_Leader',
+  'Project_Title', 'Guide_Name', 'Guide_Email', 'Score', 'Max_Marks', 'Status',
+  'Remarks', 'Updated_By', 'Updated_At'
+];
+const CERTIFICATE_HEADERS_ = ['CertificateID', 'EnrollmentNo', 'StudentName', 'Semester',
+  'Department', 'Rank', 'EventName', 'EventDate', 'Category', 'IssuedBy', 'IssuedAt'];
+const DESKTOP_PORTAL_HEADERS_ = [
+  'ID', 'Title', 'Category', 'Semester', 'URL', 'Badge', 'Description', 'Updated_By', 'Updated_At'
+];
+const DESKTOP_PORTAL_TABS_ = {
+  timetable: { sheetName: 'Timetable', aliases: [] },
+  events: { sheetName: 'Events', aliases: [] },
+  projects: { sheetName: 'Projects', aliases: [] },
+  schemesyllabus: { sheetName: 'Scheme_Syllabus', aliases: [] },
+  academiccalendar: { sheetName: 'AcademicCalendar', aliases: ['Academic_Calendar'] },
+  trainingplacement: { sheetName: 'TP', aliases: [] },
+  copopso: { sheetName: 'CO_PO_PSO', aliases: [] },
+  sdg: { sheetName: 'SDG', aliases: [] }
+};
+const CERTIFICATE_ACCESS_HEADERS_ = ['CertAccess', 'AssignedEvent'];
+const STUDENT_360_SHEET_NAME_ = 'STUDENT_360_MASTER';
+const STUDENT_360_HEADERS_ = [
+  'Enrollment_No', 'Student_ID', 'Name', 'Branch', 'Current_Sem', 'Admission_No',
+  'Father_Name', 'Mother_Name', 'DOB', 'Gender', 'Blood_Group', 'Category', 'Mobile',
+  'Email', 'Parent_Mobile', 'Address', 'Class10_Info', 'Class12_Info', 'JEE_Info',
+  'Sem_SGPA_JSON', 'CGPA', 'Active_Backlogs', 'Mentor_Remarks_JSON', 'Achievements_JSON',
+  'Projects_Internships_JSON', 'Placement_JSON', 'Updated_By', 'Updated_At',
+  'Aadhaar_No', 'PAN_No', 'APAAR_ABC_ID', 'Scholar_No', 'Batch_Session',
+  'Dream_Company', 'LinkedIn_URL', 'GitHub_URL', 'Resume_URL', 'Subjects_Performance_JSON'
+];
 
 const RICH_LINK_SHEETS_ = [
   'Subject_Data',
@@ -56,7 +94,10 @@ const RICH_LINK_SHEETS_ = [
 const CACHE_PREFIX = 'JNCT_AUTH_';
 const SHEET_CACHE_PREFIX = 'JNCT_SH_V9_';
 const SHEET_CACHE_TTL = 180;
+const ALLOWED_USER_ROLES_ = ['STUDENT', 'FACULTY', 'HOD', 'ADMIN', 'REGISTRAR', 'DESTOP'];
+const EXAM_FORM_CACHE_PREFIX_ = 'JNCT_EXAM_V2_';
 const MEMORY_SHEET_CACHE_ = {};
+const MEMORY_EXAM_FORM_CACHE_ = {};
 let memoDb_ = null;
 const SHEET_ALIASES_ = {
   Assign_Subjects: ['Assign Subjects'],
@@ -74,7 +115,8 @@ const SHEET_ALIASES_ = {
   Announcements: ['Announcement', 'Notices', 'Notice'],
   Tasks: ['Task', 'Faculty_Tasks', 'Faculty Tasks'],
   Daily_Progress: ['Daily Progress'],
-  DPR: ['Faculty_DPR', 'Faculty DPR']
+  DPR: ['Faculty_DPR', 'Faculty DPR'],
+  'Internship & Projects': ['INTERNSHIP_PROJECTS', 'Internship_Projects', 'Internship Projects']
 };
 
 const PUBLIC_READ_ACTIONS = [
@@ -95,6 +137,7 @@ const PUBLIC_READ_ACTIONS = [
   'getAcademicCalendar',
   'getTP',
   'getCoPoPso',
+  'getPortalTabItems',
   'bootstrap',
 ];
 
@@ -105,12 +148,61 @@ const COURSE_ACTIONS = [
   'saveCourseCompletion'
 ];
 
+const EXAM_FORM_GET_ACTIONS_ = [
+  'getExamFormData', 'getExamFormStatus', 'getRegistrarForwardedForms'
+];
+const EXAM_FORM_POST_ACTIONS_ = EXAM_FORM_GET_ACTIONS_.concat([
+  'saveExamFormConfig',
+  'updateExamFormForward',
+  'updateExamFormRequirement',
+  'forwardByMentor',
+  'forwardByHod',
+  'bulkForwardByMentor',
+  'bulkForwardByHod',
+  'setExamSemester',
+  'setExamFacultyStatus',
+  'lockExamForm',
+  'forwardExamFormHod'
+]);
+const CERTIFICATE_GET_ACTIONS_ = [
+  'getCertificates', 'lookupStudentByEnrollment', 'getCertificateAccessList'
+];
+const CERTIFICATE_POST_ACTIONS_ = CERTIFICATE_GET_ACTIONS_.concat([
+  'issueCertificate', 'deleteCertificate', 'updateCertificateAccess'
+]);
+const MENTOR_INTERNSHIP_PROJECT_GET_ACTIONS_ = ['getMentorInternshipProjectSheet'];
+const MENTOR_INTERNSHIP_PROJECT_POST_ACTIONS_ = MENTOR_INTERNSHIP_PROJECT_GET_ACTIONS_.concat([
+  'saveMentorInternshipProjectSheet'
+]);
+const PORTAL_TAB_GET_ACTIONS_ = ['getPortalTabItems'];
+const PORTAL_TAB_POST_ACTIONS_ = [
+  'getPortalTabItems', 'savePortalTabItem', 'deletePortalTabItem'
+];
+
+function certificateActionsForError_(action) {
+  return CERTIFICATE_POST_ACTIONS_.indexOf(action) >= 0;
+}
+
 function doGet(e) {
   return handleRequest_(e, 'GET');
 }
 
 function doPost(e) {
   return handleRequest_(e, 'POST');
+}
+
+function requestAuthToken_(sources) {
+  for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex++) {
+    const source = sources[sourceIndex];
+    if (!source || typeof source !== 'object') continue;
+    const candidates = [source, source.session, source.credentials, source.auth];
+    for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+      const candidate = candidates[candidateIndex];
+      const value = val_(candidate, ['token', 'sessionToken', 'authToken']);
+      if (value) return value;
+    }
+  }
+  return '';
 }
 
 function handleRequest_(e, method) {
@@ -153,6 +245,65 @@ function handleRequest_(e, method) {
     const data = Object.assign({}, params, body, nested);
     action = String(data.action || params.action || '').trim();
 
+    const certificateActions = method === 'GET'
+      ? CERTIFICATE_GET_ACTIONS_
+      : method === 'POST' ? CERTIFICATE_POST_ACTIONS_ : [];
+    if (certificateActions.indexOf(action) !== -1) {
+      const token = requestAuthToken_([data, params, body, nested]);
+      const session = readSession_(token);
+      const output = dispatchAction_(action, data, session);
+      return sendJson_(Object.assign({}, output, { action: action }), action);
+    }
+
+    const examFormActions = method === 'GET'
+      ? EXAM_FORM_GET_ACTIONS_
+      : method === 'POST' ? EXAM_FORM_POST_ACTIONS_ : [];
+    if (examFormActions.indexOf(action) !== -1) {
+      const token = requestAuthToken_([data, params, body, nested]);
+      const session = readSession_(token);
+      const output = dispatchAction_(action, data, session);
+      return sendJson_(Object.assign({}, output, { action: action }), action);
+    }
+
+    const mentorInternshipProjectActions = method === 'GET'
+      ? MENTOR_INTERNSHIP_PROJECT_GET_ACTIONS_
+      : method === 'POST' ? MENTOR_INTERNSHIP_PROJECT_POST_ACTIONS_ : [];
+    if (mentorInternshipProjectActions.indexOf(action) !== -1) {
+      const token = requestAuthToken_([data, params, body, nested]);
+      const session = readSession_(token);
+      const output = dispatchAction_(action, data, session);
+      return sendJson_(Object.assign({}, output, { action: action }), action);
+    }
+    const portalTabActions = method === 'GET'
+      ? PORTAL_TAB_GET_ACTIONS_
+      : method === 'POST' ? PORTAL_TAB_POST_ACTIONS_ : [];
+    if (portalTabActions.indexOf(action) !== -1) {
+      try {
+        const token = requestAuthToken_([data, params, body, nested]);
+        const session = readSession_(token);
+        const output = dispatchAction_(action, data, session);
+        return sendJson_(Object.assign({}, output, { action: action }), action);
+      } catch (portalError) {
+        return sendJson_(backendErrorResponse_(
+          portalError, action, 'PORTAL_CONTENT_REQUEST_FAILED'
+        ), action);
+      }
+    }
+    if (method === 'GET' && ['savePortalTabItem', 'deletePortalTabItem'].indexOf(action) >= 0) {
+      return sendJson_(backendErrorResponse_(
+        new Error(action + ' must be called with POST.'),
+        action,
+        'METHOD_NOT_ALLOWED'
+      ), action);
+    }
+    if (method === 'GET' && action === 'saveMentorInternshipProjectSheet') {
+      return sendJson_(backendErrorResponse_(
+        new Error('saveMentorInternshipProjectSheet must be called with POST.'),
+        action,
+        'METHOD_NOT_ALLOWED'
+      ), action);
+    }
+
     if (!action || action === 'status' || action === 'ping') {
       return sendJson_({
         success: true,
@@ -167,7 +318,7 @@ function handleRequest_(e, method) {
       return sendJson_(Object.assign({ action: action }, publicOutput));
     }
 
-    const token = String(data.token || params.token || body.token || nested.token || '').trim();
+    const token = requestAuthToken_([data, params, body, nested]);
     const session = readSession_(token);
 
     if (COURSE_ACTIONS.indexOf(action) !== -1) {
@@ -178,38 +329,111 @@ function handleRequest_(e, method) {
     const output = dispatchAction_(action, data, session);
     return sendJson_(Object.assign({ action: action }, output));
   } catch (err) {
-    const msg = errorMessage_(err);
-    return sendJson_({
-      success: false,
-      ok: false,
-      status: 'error',
-      action: action,
-      message: msg,
-      error: msg,
-      details: errorDetails_(err),
-      stack: err && err.stack ? String(err.stack) : ''
-    });
+    const examFormAction = action === 'getExamFormData' || action === 'getExamFormStatus' ||
+      action === 'getRegistrarForwardedForms';
+    return sendJson_(backendErrorResponse_(err, action,
+      examFormAction ? 'EXAM_FORM_REQUEST_FAILED'
+        : certificateActionsForError_(action) ? 'CERTIFICATE_REQUEST_FAILED' : 'REQUEST_FAILED'), action);
   }
 }
 
 function errorMessage_(err) {
-  if (err && err.message) return String(err.message);
-  return String(err);
+  const nestedError = err && err.error && typeof err.error === 'object' ? err.error : {};
+  const candidates = [
+    err && err.message,
+    err && typeof err.error === 'string' ? err.error : '',
+    err && err.reason,
+    nestedError.message,
+    nestedError.error,
+    nestedError.reason,
+    err && err.details,
+    typeof err === 'string' ? err : ''
+  ];
+  for (let i = 0; i < candidates.length; i++) {
+    const value = candidates[i];
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string' || typeof value === 'number') {
+      const text = String(value).trim();
+      if (text) return text;
+    } else if (typeof value === 'object') {
+      const nested = value.message || value.error || value.reason || value.msg;
+      if (nested && typeof nested === 'string' && nested.trim()) return nested.trim();
+      try {
+        const serialized = JSON.stringify(value);
+        if (serialized && serialized !== '{}' && serialized !== '[]') return serialized;
+      } catch (serializationError) {}
+    }
+  }
+  return 'Unspecified backend error.';
 }
 
 function errorDetails_(err) {
   if (!err) return '';
-  if (err.details) return String(err.details);
-  return err.name ? String(err.name) : '';
+  if (err.details !== undefined && err.details !== null && String(err.details).trim()) {
+    if (typeof err.details === 'string') return err.details;
+    try {
+      const serialized = JSON.stringify(err.details);
+      if (serialized && serialized !== '{}' && serialized !== '[]') return serialized;
+    } catch (serializationError) {}
+    return errorMessage_(err);
+  }
+  return errorMessage_(err);
 }
 
-function sendJson_(obj) {
+function backendErrorResponse_(err, action, fallbackCode) {
+  const message = errorMessage_(err);
+  const code = String(err && (err.code || err.errorCode) || fallbackCode || 'REQUEST_FAILED');
+  return {
+    success: false,
+    ok: false,
+    status: 'error',
+    code: code,
+    action: action || 'unknown',
+    message: message,
+    error: message,
+    details: errorDetails_(err) || message,
+    stack: String(err && err.stack || '').slice(0, 400)
+  };
+}
+
+function examFormErrorResponse_(err, action) {
+  return backendErrorResponse_(err, action || 'getExamFormData', 'EXAM_FORM_REQUEST_FAILED');
+}
+
+function sendJson_(obj, requestAction) {
   const payload = obj && typeof obj === 'object' ? obj : { success: false, message: 'Empty response' };
   if (typeof payload.success !== 'boolean') {
     payload.success = String(payload.status || '').toLowerCase() === 'success';
   }
   payload.ok = payload.success;
-  if (!payload.success && !payload.error) payload.error = payload.message || 'The request failed.';
+  if (!payload.success) {
+    const data = payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+      ? payload.data : {};
+    const nestedError = payload.error && typeof payload.error === 'object' && !Array.isArray(payload.error)
+      ? payload.error : {};
+    const dataError = data.error && typeof data.error === 'object' && !Array.isArray(data.error)
+      ? data.error : {};
+    const code = payload.code || nestedError.code || data.code || dataError.code || 'BACKEND_REQUEST_FAILED';
+    const action = requestAction || payload.action || nestedError.action || data.action || dataError.action || 'unknown';
+    const message = [
+      payload.message, typeof payload.error === 'string' ? payload.error : '',
+      payload.reason, payload.msg, nestedError.message, nestedError.reason, nestedError.msg,
+      data.message, typeof data.error === 'string' ? data.error : '', dataError.message,
+      dataError.reason, dataError.msg, data.reason, data.msg, payload.details,
+      nestedError.details, dataError.details, data.details
+    ].find(value => value !== undefined && value !== null && String(value).trim());
+    const diagnostic = message ? String(message).trim()
+      : 'Backend returned an unsuccessful response (code ' + code + ', action ' + action +
+        ') without a diagnostic message.';
+    payload.code = code;
+    payload.action = action;
+    payload.success = false;
+    payload.ok = false;
+    payload.status = 'error';
+    payload.message = diagnostic;
+    payload.error = diagnostic;
+    payload.details = payload.details || nestedError.details || dataError.details || data.details || diagnostic;
+  }
   if (!payload.status) {
     payload.status = payload.success ? 'success' : 'error';
   }
@@ -222,7 +446,7 @@ function openDb_() {
   if (!memoDb_) {
     let propertySpreadsheetId = '';
     try {
-      propertySpreadsheetId = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID') || '';
+      propertySpreadsheetId = PropertiesService.getScriptProperties().getProperty(SPREADSHEET_ID_PROPERTY_) || '';
     } catch (err) {
       propertySpreadsheetId = '';
     }
@@ -242,6 +466,11 @@ function openDb_() {
       }
       if (!memoDb_) {
         throw new Error('No active spreadsheet is available. Set the SPREADSHEET_ID script property in Apps Script project settings.');
+      }
+      try {
+        PropertiesService.getScriptProperties().setProperty(SPREADSHEET_ID_PROPERTY_, memoDb_.getId());
+      } catch (err) {
+        console.warn('Could not persist the active spreadsheet ID fallback: ' + errorMessage_(err));
       }
     }
   }
@@ -263,11 +492,106 @@ function normIdentity_(value) {
   return headerKey_(value);
 }
 
-function normSemester_(value) {
+function internshipProjectHeaderKey_(value) {
+  const key = headerKey_(value);
+  const aliases = {
+    enrollmentno: 'enrollment',
+    enrollmentnumber: 'enrollment',
+    rollno: 'enrollment',
+    studentid: 'enrollment',
+    studentname: 'studentname',
+    fullname: 'studentname',
+    groupid: 'groupid',
+    groupleader: 'groupleader',
+    projecttitle: 'projecttitle',
+    subjectname: 'projecttitle',
+    coursename: 'projecttitle',
+    maxscore: 'maxmarks',
+    maximumscore: 'maxmarks',
+    maxmarks: 'maxmarks',
+    updatedby: 'updatedby',
+    updatedat: 'updatedat'
+  };
+  return aliases[key] || key;
+}
+
+function ensureInternshipProjectsSheet() {
+  const spreadsheet = openDb_();
+  const exact = spreadsheet.getSheetByName(SHEET_NAMES.INTERNSHIP_PROJECTS);
+  const sheet = exact || findExistingSheet_(SHEET_NAMES.INTERNSHIP_PROJECTS) ||
+    spreadsheet.insertSheet(SHEET_NAMES.INTERNSHIP_PROJECTS);
+  const lastColumn = sheet.getLastColumn();
+  const headers = lastColumn
+    ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(value => String(value || '').trim())
+    : [];
+  if (!headers.length || headers.every(value => !value)) {
+    sheet.getRange(1, 1, 1, INTERNSHIP_PROJECT_HEADERS_.length)
+      .setValues([INTERNSHIP_PROJECT_HEADERS_.slice()]);
+    invalidateSheetCache_(sheet.getName());
+    return sheet;
+  }
+  const present = {};
+  headers.forEach(header => { present[internshipProjectHeaderKey_(header)] = true; });
+  let column = headers.length;
+  INTERNSHIP_PROJECT_HEADERS_.forEach(header => {
+    const key = internshipProjectHeaderKey_(header);
+    if (present[key]) return;
+    column++;
+    sheet.getRange(1, column).setValue(header);
+    present[key] = true;
+  });
+  if (column !== headers.length) invalidateSheetCache_(sheet.getName());
+  return sheet;
+}
+
+function readInternshipProjectRows_(sheet) {
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  if (lastRow < 2 || lastColumn < 1) return [];
+  const grid = sheet.getRange(1, 1, lastRow, lastColumn).getValues();
+  const headers = grid[0].map((header, index) => String(header || '').trim() || 'col_' + index);
+  const rows = [];
+  for (let rowIndex = 1; rowIndex < grid.length; rowIndex++) {
+    const values = grid[rowIndex];
+    if (!values.some(value => value !== '' && value !== null && String(value).trim() !== '')) continue;
+    const row = { _rowIndex: rowIndex + 1 };
+    headers.forEach((header, columnIndex) => { row[header] = values[columnIndex]; });
+    rows.push(row);
+  }
+  return rows;
+}
+
+function updateInternshipProjectRow_(sheet, rowIndex, changes) {
+  if (!sheet || !rowIndex || rowIndex < 2) throw new Error('The requested internship/project row was not found.');
+  const lastColumn = sheet.getLastColumn();
+  if (!lastColumn) throw new Error('The Internship & Projects sheet has no headers.');
+  const range = sheet.getRange(rowIndex, 1, 1, lastColumn);
+  const values = range.getValues()[0];
+  const changeMap = {};
+  Object.keys(changes || {}).forEach(key => { changeMap[headerKey_(key)] = changes[key]; });
+  let updated = false;
+  sheet.getRange(1, 1, 1, lastColumn).getValues()[0].forEach((header, index) => {
+    const key = headerKey_(header);
+    if (!Object.prototype.hasOwnProperty.call(changeMap, key)) return;
+    values[index] = changeMap[key] === null || changeMap[key] === undefined ? '' : changeMap[key];
+    updated = true;
+  });
+  if (!updated) throw new Error('No matching Internship & Projects columns were found to update.');
+  range.setValues([values]);
+}
+
+function normalizeSem(value) {
   const text = norm_(value);
-  if (!text || /^(all|all semesters|all semester)$/.test(text)) return 'all';
+  if (!text) return '';
+  if (text === '*') return 'all';
+  const compact = text.replace(/[^a-z0-9]/g, '');
+  if (/^all(?:students)?(?:all)?(?:sem(?:ester)?s?)?$/.test(compact)) return 'all';
   const match = text.match(/\d+/);
   return match ? String(Number(match[0])) : text;
+}
+
+function normSemester_(value) {
+  return normalizeSem(value) || 'all';
 }
 
 function sheetNameKey_(value) {
@@ -295,12 +619,34 @@ function chooseWriteSheet_(primaryName, fallbackName) {
   return fallback ? fallback.getName() : primaryName;
 }
 
+function invalidateExamFormDerivedCache_(sheetName) {
+  const sourceSheets = [
+    SHEET_NAMES.ASSIGN_SUBJECTS, SHEET_NAMES.ASSIGN_SUB, SHEET_NAMES.SUBJECTS,
+    SHEET_NAMES.STUDENTS_DB, SHEET_NAMES.STUDENT_PROFILE, SHEET_NAMES.USERS
+  ];
+  if (sheetName && !sourceSheets.some(source =>
+    sheetNameKey_(source) === sheetNameKey_(sheetName)
+  )) return;
+  const keys = [];
+  ['SUBJECTS', 'STUDENTS'].forEach(kind => {
+    for (let sem = 1; sem <= 8; sem++) {
+      const key = kind + '_' + sem;
+      delete MEMORY_EXAM_FORM_CACHE_[key];
+      keys.push(EXAM_FORM_CACHE_PREFIX_ + key);
+    }
+  });
+  try {
+    CacheService.getScriptCache().removeAll(keys);
+  } catch (err) {}
+}
+
 function invalidateSheetCache_(sheetName) {
   if (sheetName) {
     delete MEMORY_SHEET_CACHE_[sheetName];
     try {
       CacheService.getScriptCache().remove(SHEET_CACHE_PREFIX + sheetName);
     } catch (err) {}
+    invalidateExamFormDerivedCache_(sheetName);
   } else {
     Object.keys(MEMORY_SHEET_CACHE_).forEach(k => delete MEMORY_SHEET_CACHE_[k]);
     try {
@@ -308,6 +654,7 @@ function invalidateSheetCache_(sheetName) {
       const keys = Object.keys(SHEET_NAMES).map(k => SHEET_CACHE_PREFIX + SHEET_NAMES[k]);
       cache.removeAll(keys);
     } catch (err) {}
+    invalidateExamFormDerivedCache_('');
   }
 }
 
@@ -690,7 +1037,11 @@ function createSession_(userRow) {
   const token = Utilities.getUuid();
   const id = val_(userRow, ['loginid', 'login_id', 'id', 'username', 'user', 'enrollment', 'email']);
   const name = val_(userRow, ['name', 'fullname', 'full_name', 'studentname']) || id;
-  const role = (val_(userRow, ['role', 'userrole', 'type']) || 'STUDENT').toUpperCase();
+  const rawRole = val_(userRow, ['role']) || val_(userRow, ['userrole', 'type']) || 'STUDENT';
+  const role = normalizePortalRole_(rawRole);
+  if (ALLOWED_USER_ROLES_.indexOf(role) < 0) {
+    throw new Error("Assigned role '" + role + "' is not recognized.");
+  }
   const studentDetails = role === 'STUDENT' ? findStudentDetails_(id, name) : {};
   const enrollment = val_(userRow, ['enrollment', 'enrollmentno', 'enrollment_no', 'loginid', 'id']) ||
     val_(studentDetails, ['enrollment', 'enrollmentno', 'studentid', 'studentnumber']) || id;
@@ -709,6 +1060,9 @@ function createSession_(userRow) {
     fullName: name,
     role: role,
     userRole: role,
+    isMentor: parseBool_(val_(userRow, ['ismentor', 'mentor'])) || /mentor/i.test(rawRole),
+    mentorIds: val_(userRow, ['mentorids', 'mentorid', 'classmentorid']),
+    mentorSems: val_(userRow, ['mentorsems', 'mentorsemesters', 'mentorsem', 'mentorsemester']),
     email: email,
     semester: semester,
     sem: semester,
@@ -727,6 +1081,12 @@ function readSession_(token) {
   try {
     const raw = CacheService.getScriptCache().get(CACHE_PREFIX + token);
     const session = raw ? JSON.parse(raw) : null;
+    if (session) {
+      const role = sessionRole_(session);
+      if (ALLOWED_USER_ROLES_.indexOf(role) < 0) return null;
+      session.role = role;
+      session.userRole = role;
+    }
     if (session && session.role === 'FACULTY' && !session.email) {
       session.email = getFacultyEmailForUser_(session);
       if (session.email) CacheService.getScriptCache().put(CACHE_PREFIX + token, JSON.stringify(session), 21600);
@@ -1065,11 +1425,105 @@ function formatSchemeSyllabus_(row) {
   });
 }
 
+function announcementPostingRules_(session) {
+  const canPost = isHodAdminSession_(session) || sessionRole_(session) === 'FACULTY';
+  return {
+    all: canPost,
+    sems: canPost ? ['1', '2', '3', '4', '5', '6', '7', '8'] : []
+  };
+}
+
+function announcementCanPost_(session, semester) {
+  const value = String(semester || '').trim();
+  if (!value) return false;
+  const normalized = normSemester_(value);
+  const rules = announcementPostingRules_(session);
+  return rules.all && (normalized === 'all' || /^[1-8]$/.test(normalized));
+}
+
+function announcementRowsForSession_(rows, session) {
+  if (sessionRole_(session) !== 'STUDENT') return rows;
+  const studentSemester = normSemester_(val_(session, ['semester', 'sem']));
+  return rows.filter(row => {
+    const rawSemester = val_(row, ['sem', 'semester']);
+    if (!rawSemester) return false;
+    const semester = normSemester_(rawSemester);
+    return semester === 'all' ||
+      (studentSemester !== 'all' && semester === studentSemester);
+  });
+}
+
+function appendAnnouncementRow_(record) {
+  const sheet = findExistingSheet_(SHEET_NAMES.ANNOUNCEMENTS);
+  if (!sheet || sheet.getLastRow() < 1 || sheet.getLastColumn() < 1) {
+    throw new Error('The ANNOUNCEMENTS sheet and its headers are required.');
+  }
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+    .map(header => String(header || '').trim());
+  const keys = headers.map(headerKey_);
+  const hasHeader = aliases => aliases.some(alias => keys.indexOf(headerKey_(alias)) >= 0);
+  if (!hasHeader(['sem', 'semester', 'targetsemester']) ||
+      !hasHeader(['title', 'subject', 'heading', 'notice', 'announcementtitle']) ||
+      !hasHeader(['message', 'body', 'content', 'description', 'details',
+        'announcement', 'announcementmessage'])) {
+    throw new Error('The ANNOUNCEMENTS sheet is missing a semester, title, or message column.');
+  }
+  const valuesByHeader = {
+    id: record.id,
+    annid: record.id,
+    noticeid: record.id,
+    announcementid: record.id,
+    date: record.date,
+    createdat: record.date,
+    timestamp: record.date,
+    posteddate: record.date,
+    announcementdate: record.date,
+    sem: record.sem,
+    semester: record.sem,
+    targetsemester: record.sem,
+    title: record.title,
+    subject: record.title,
+    heading: record.title,
+    notice: record.title,
+    announcementtitle: record.title,
+    message: record.message,
+    body: record.message,
+    content: record.message,
+    description: record.message,
+    details: record.message,
+    announcement: record.message,
+    announcementmessage: record.message,
+    link: record.link,
+    url: record.link,
+    postedby: record.postedBy,
+    by: record.postedBy,
+    author: record.postedBy,
+    assignedby: record.postedBy,
+    facultyname: record.postedBy,
+    teachername: record.postedBy,
+    createdby: record.postedBy,
+    facultyemail: record.facultyEmail,
+    email: record.facultyEmail,
+    loginid: record.postedBy,
+    userid: record.postedBy,
+    username: record.postedBy,
+    authorid: record.postedBy,
+    postedname: record.postedName,
+    authorname: record.postedName
+  };
+  sheet.appendRow(headers.map(header => {
+    const key = headerKey_(header);
+    return Object.prototype.hasOwnProperty.call(valuesByHeader, key)
+      ? valuesByHeader[key] : '';
+  }));
+  invalidateSheetCache_(SHEET_NAMES.ANNOUNCEMENTS);
+}
+
 function formatAnnouncement_(a) {
   const id = val_(a, ['id', 'annid', 'noticeid', 'announcementid']) || ('ANN-' + Math.random().toString(36).slice(2, 7));
   const title = val_(a, ['title', 'subject', 'heading', 'notice', 'announcementtitle']) || 'Announcement';
   const message = val_(a, ['message', 'body', 'content', 'description', 'details', 'announcement', 'announcementmessage']) || '';
-  const postedBy = val_(a, ['postedby', 'by', 'author', 'assignedby', 'facultyname', 'teachername', 'createdby']) || 'Department';
+  const postedBy = val_(a, ['postedby', 'by', 'author', 'assignedby', 'facultyname', 'teachername', 'createdby', 'email']) || 'Department';
   const date = val_(a, ['date', 'createdat', 'timestamp', 'posteddate', 'announcementdate']) || new Date().toISOString().slice(0, 10);
   const link = extractUrl_(val_(a, ['link', 'url']) || '');
   const sem = val_(a, ['sem', 'semester']) || 'ALL';
@@ -1242,10 +1696,17 @@ function resolveSheetNameForSection_(section) {
 }
 
 function sessionRole_(session) {
-  const role = String(session && (session.role || session.userRole) || '').trim().toUpperCase();
+  const role = val_(session, ['role', 'userRole', 'designation', 'type']);
+  return normalizePortalRole_(role);
+}
+
+function normalizePortalRole_(value) {
+  const role = String(value === null || value === undefined ? '' : value).trim().toUpperCase();
   const compact = role.replace(/[^A-Z]/g, '');
+  if (compact === 'REGISTAR' || compact === 'REGISTER' || compact === 'REGISTRAR') return 'REGISTRAR';
   if (compact === 'HEADOFDEPARTMENT') return 'HOD';
   if (compact === 'ADMINISTRATOR') return 'ADMIN';
+  if (/\bMENTOR\b/.test(role) || /\bCLASS\s*MENTOR\b/.test(role)) return 'FACULTY';
   return role;
 }
 
@@ -1319,13 +1780,28 @@ function getFacultyList_() {
 
 function mentorSemestersForSession_(session) {
   if (!session) return [];
-  const email = normIdentity_(session.email);
-  const loginId = normIdentity_(session.loginId || session.id);
-  const rows = getMentorData_({}).mentors || [];
+  const email = normIdentity_(val_(session, ['email', 'mail']));
+  const name = normIdentity_(val_(session, ['name', 'fullname']));
+  const loginIds = [
+    val_(session, ['loginId', 'id', 'username', 'user']),
+    val_(session, ['mentorIds', 'mentorId', 'classMentorId'])
+  ].join(',').split(/[,;|]/).map(normIdentity_).filter(Boolean);
+  const rows = readRows_(SHEET_NAMES.MENTORS);
   return rows.filter(row =>
-    (email && normIdentity_(row.email) === email) ||
-    (loginId && normIdentity_(val_(row, ['mentorid', 'facultyid', 'loginid'])) === loginId)
-  ).map(row => normSemester_(row.sem || row.semester)).filter(sem => /^[1-8]$/.test(sem))
+    (email && email === normIdentity_(val_(row, [
+      'mentoremail', 'facultyemail', 'email', 'teacheremail'
+    ]))) ||
+    (name && name === normIdentity_(val_(row, ['mentorname', 'facultyname', 'name']))) ||
+    val_(row, [
+      'mentorid', 'mentorids', 'facultyid', 'loginid', 'employeeid'
+    ]).split(/[,;|]/).map(normIdentity_).some(id => loginIds.indexOf(id) >= 0)
+  ).map(row => normSemester_(val_(row, ['sem', 'semester'])));
+  const declaredSemesters = parseBool_(val_(session, ['isMentor']))
+    ? val_(session, ['mentorSems', 'mentorSemesters', 'mentorSem', 'mentorSemester'])
+      .split(/[,;|]/).map(value => normSemester_(value))
+    : [];
+  return mapped.concat(declaredSemesters)
+    .filter(sem => /^[1-8]$/.test(sem))
     .filter((sem, index, list) => list.indexOf(sem) === index);
 }
 
@@ -1515,6 +1991,445 @@ function studentProfileForClient_(enrollment, nameHint) {
   };
 }
 
+function ensureStudent360Sheets() {
+  const spreadsheet = openDb_();
+  const sheets = spreadsheet.getSheets();
+  let sheet = sheets.find(item => item.getName() === STUDENT_360_SHEET_NAME_);
+  if (!sheet) {
+    const conflictingName = sheets.find(item =>
+      String(item.getName()).toLowerCase() === STUDENT_360_SHEET_NAME_.toLowerCase()
+    );
+    if (conflictingName) {
+      throw new Error('A tab conflicts with the exact STUDENT_360_MASTER name; no sheet was changed.');
+    }
+    sheet = spreadsheet.insertSheet(STUDENT_360_SHEET_NAME_);
+    sheet.getRange(1, 1, 1, STUDENT_360_HEADERS_.length).setValues([STUDENT_360_HEADERS_]);
+    return sheet;
+  }
+
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  if (!lastRow || !lastColumn) {
+    if (lastRow > 1) {
+      throw new Error('STUDENT_360_MASTER has data but no header row; no sheet data was changed.');
+    }
+    sheet.getRange(1, 1, 1, STUDENT_360_HEADERS_.length).setValues([STUDENT_360_HEADERS_]);
+    return sheet;
+  }
+
+  const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+  const requiredKeys = Object.create(null);
+  STUDENT_360_HEADERS_.forEach(header => { requiredKeys[headerKey_(header)] = true; });
+  const positions = Object.create(null);
+  headers.forEach((value, index) => {
+    const header = String(value || '').trim();
+    if (!header) return;
+    const key = headerKey_(header);
+    if (requiredKeys[key] && positions[key]) {
+      throw new Error('STUDENT_360_MASTER contains duplicate "' + header + '" columns; no sheet data was changed.');
+    }
+    if (!positions[key]) positions[key] = index + 1;
+  });
+  if (!Object.keys(positions).length) {
+    if (lastRow > 1) {
+      throw new Error('STUDENT_360_MASTER has data but no header row; no sheet data was changed.');
+    }
+    sheet.getRange(1, 1, 1, STUDENT_360_HEADERS_.length).setValues([STUDENT_360_HEADERS_]);
+    return sheet;
+  }
+  let nextColumn = lastColumn + 1;
+  STUDENT_360_HEADERS_.forEach(header => {
+    const key = headerKey_(header);
+    if (positions[key]) return;
+    sheet.getRange(1, nextColumn, 1, 1).setValues([[header]]);
+    positions[key] = nextColumn;
+    nextColumn++;
+  });
+  return sheet;
+}
+
+function student360HeaderPositions_(sheet) {
+  const lastColumn = sheet.getLastColumn();
+  const headers = lastColumn
+    ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0] : [];
+  const positions = Object.create(null);
+  headers.forEach((value, index) => {
+    const key = headerKey_(value);
+    if (key && !positions[key]) positions[key] = index + 1;
+  });
+  return { lastColumn: lastColumn, positions: positions };
+}
+
+function student360RowsFresh_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const schema = student360HeaderPositions_(sheet);
+  const values = sheet.getRange(1, 1, lastRow, schema.lastColumn).getValues();
+  const rows = [];
+  for (let rowIndex = 1; rowIndex < values.length; rowIndex++) {
+    const rowValues = values[rowIndex];
+    if (!rowValues.some(value => value !== '' && value !== null && value !== undefined)) continue;
+    const record = { _rowIndex: rowIndex + 1 };
+    STUDENT_360_HEADERS_.forEach(header => {
+      const columnIndex = schema.positions[headerKey_(header)];
+      const value = columnIndex ? rowValues[columnIndex - 1] : '';
+      record[header] = value === null || value === undefined ? '' : value;
+    });
+    rows.push(record);
+  }
+  return rows;
+}
+
+function student360WriteRecord_(sheet, rowIndex, record) {
+  const schema = student360HeaderPositions_(sheet);
+  const values = rowIndex
+    ? sheet.getRange(rowIndex, 1, 1, schema.lastColumn).getValues()[0]
+    : Array.from({ length: schema.lastColumn }, () => '');
+  STUDENT_360_HEADERS_.forEach(header => {
+    const column = schema.positions[headerKey_(header)];
+    if (column) values[column - 1] = record[header];
+  });
+  if (rowIndex) sheet.getRange(rowIndex, 1, 1, schema.lastColumn).setValues([values]);
+  else sheet.appendRow(values);
+}
+
+function student360SchoolInfo_(profile, infoAliases, details) {
+  const existing = val_(profile, infoAliases);
+  const parsed = existing ? parseJsonObject_(existing) : {};
+  const values = Object.assign({}, parsed);
+  if (existing && !Object.keys(parsed).length) values.Details = existing;
+  details.forEach(item => {
+    const value = val_(profile, item.aliases);
+    if (value !== '') values[item.key] = value;
+  });
+  if (!Object.keys(values).length) return '';
+  if (existing && Object.keys(values).length === 1 && values.Details === existing) return existing;
+  return JSON.stringify(values);
+}
+
+function student360ProfileRecord_(profile) {
+  const enrollment = val_(profile, [
+    'enrollmentno', 'enrollment', 'enrollmentnumber', 'studentid', 'studentnumber',
+    'rollno', 'rollnumber', 'loginid', 'id', 'username'
+  ]);
+  const record = {
+    Enrollment_No: enrollment,
+    Student_ID: val_(profile, ['studentid', 'student_id', 'id', 'loginid']),
+    Name: val_(profile, ['name', 'fullname', 'studentname']),
+    Branch: val_(profile, ['branch', 'branchname', 'department', 'departmentname', 'dept', 'program']),
+    Current_Sem: val_(profile, ['currentsem', 'semester', 'sem', 'semesterno']),
+    Admission_No: val_(profile, ['admissionno', 'admissionnumber', 'admission_no']),
+    Aadhaar_No: val_(profile, ['aadhaar_no', 'aadhaar', 'aadhaarnumber', 'aadhaarcardno',
+      'aadhaarcardnumber', 'aadharno', 'aadharnumber', 'aadharcardno', 'aadharcardnumber']),
+    PAN_No: val_(profile, ['pan_no', 'pan', 'pannumber', 'pancardno', 'pancardnumber']),
+    APAAR_ABC_ID: val_(profile, ['apaar_abc_id', 'apaarid', 'abcid', 'academicbankcreditid']),
+    Scholar_No: val_(profile, ['scholar_no', 'scholarno', 'scholarnumber']),
+    Batch_Session: val_(profile, ['batch_session', 'batchsession', 'batch', 'admissionsession']),
+    Father_Name: val_(profile, ['fathername', 'father']),
+    Mother_Name: val_(profile, ['mothername', 'mother']),
+    DOB: val_(profile, ['dob', 'dateofbirth', 'birthdate']),
+    Gender: val_(profile, ['gender']),
+    Blood_Group: val_(profile, ['bloodgroup', 'blood_group']),
+    Category: val_(profile, ['category', 'castecategory']),
+    Mobile: val_(profile, ['mobile', 'mobilenumber', 'phone', 'phonenumber', 'contactnumber', 'studentmobile', 'studentphone']),
+    Email: val_(profile, ['email', 'emailid', 'emailaddress', 'studentemail']),
+    Dream_Company: val_(profile, ['dream_company', 'dreamcompany', 'targetcompany']),
+    LinkedIn_URL: val_(profile, ['linkedin_url', 'linkedin', 'linkedinprofile']),
+    GitHub_URL: val_(profile, ['github_url', 'github', 'githubprofile']),
+    Resume_URL: val_(profile, ['resume_url', 'resume', 'resumelink']),
+    Parent_Mobile: val_(profile, ['parentmobile', 'parentphone', 'parentsmobile', 'parentsphone']),
+    Address: val_(profile, ['address', 'permanentaddress', 'currentaddress']),
+    Class10_Info: student360SchoolInfo_(profile,
+      ['class10info', '10thinfo', 'tenthinfo', 'class10', '10thdetails', 'tenthdetails'], [
+        { key: 'Board', aliases: ['class10board', '10thboard', 'tenthboard', 'sscboard'] },
+        { key: 'Year', aliases: ['class10year', '10thyear', 'tenthyear', 'yearofpassing10th'] },
+        { key: 'Percentage', aliases: ['class10percentage', '10thpercentage', 'tenthpercentage', 'sscpercentage'] },
+        { key: 'Marks', aliases: ['class10marks', '10thmarks', 'tenthmarks', 'sscmarks'] }
+      ]),
+    Class12_Info: student360SchoolInfo_(profile,
+      ['class12info', '12thinfo', 'twelfthinfo', 'class12', '12thdetails', 'twelfthdetails'], [
+        { key: 'Board', aliases: ['class12board', '12thboard', 'twelfthboard', 'hscboard'] },
+        { key: 'Year', aliases: ['class12year', '12thyear', 'twelfthyear', 'yearofpassing12th'] },
+        { key: 'Percentage', aliases: ['class12percentage', '12thpercentage', 'twelfthpercentage', 'hscpercentage'] },
+        { key: 'Marks', aliases: ['class12marks', '12thmarks', 'twelfthmarks', 'hscmarks'] }
+      ]),
+    JEE_Info: student360SchoolInfo_(profile,
+      ['jeeinfo', 'jee', 'entranceexam', 'entranceexaminfo'], [
+        { key: 'Exam', aliases: ['entranceexamname', 'examname', 'entranceexam', 'jeeexam', 'examtype'] },
+        { key: 'Marks', aliases: ['entrancemarks', 'exammarks', 'jeemarks', 'entrancescore', 'percentile'] },
+        { key: 'Rank', aliases: ['entrancerank', 'examrank', 'jeerank', 'allindiarank'] }
+      ]),
+    Sem_SGPA_JSON: val_(profile, ['sem_sgpa_json', 'semesterresults', 'semestersgpa', 'sgpa']),
+    CGPA: val_(profile, ['cgpa']),
+    Active_Backlogs: val_(profile, ['activebacklogs', 'backlogs', 'activebacklogcount'])
+  };
+  record.DOB = student360DateOnly_(record.DOB);
+  if (record.Sem_SGPA_JSON && typeof record.Sem_SGPA_JSON !== 'string') {
+    record.Sem_SGPA_JSON = JSON.stringify(record.Sem_SGPA_JSON);
+  }
+  return record;
+}
+
+function student360EnrichProfile_(record, profileRows) {
+  const enrollment = val_(record, ['enrollment_no']);
+  let profile = (profileRows || []).find(item =>
+    normIdentity_(val_(item, [
+      'enrollmentno', 'enrollment', 'enrollmentnumber', 'studentid', 'studentnumber',
+      'rollno', 'rollnumber', 'loginid', 'id', 'username'
+    ])) === normIdentity_(enrollment)
+  );
+  if (!profile) profile = findStudentDetails_(enrollment, val_(record, ['name']));
+  const fallback = student360ProfileRecord_(profile || {});
+  Object.keys(fallback).forEach(key => {
+    if ((record[key] === '' || record[key] === null || record[key] === undefined) &&
+        fallback[key] !== '' && fallback[key] !== null && fallback[key] !== undefined) {
+      record[key] = fallback[key];
+    }
+  });
+  return record;
+}
+
+function student360CanAccess_(session, semester) {
+  if (!session) throw new Error('Please sign in to search Student 360 records.');
+  const role = sessionRole_(session);
+  return isHodAdminSession_(session) ||
+    (role === 'FACULTY' && canManageStudentSemester_(session, semester));
+}
+
+function student360SafeRecord_(record, session) {
+  const safe = Object.assign({}, record);
+  if (!isHodAdminSession_(session)) {
+    if (safe.Aadhaar_No) safe.Aadhaar_No = '************';
+    if (safe.PAN_No) safe.PAN_No = '**********';
+  }
+  return safe;
+}
+
+function student360DateOnly_(value) {
+  if (value instanceof Date && Number.isFinite(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+  const text = String(value === null || value === undefined ? '' : value).trim();
+  const match = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/);
+  if (!match) return '';
+  const date = match[1] + '-' + match[2] + '-' + match[3];
+  const parsed = new Date(date + 'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
+    ? date : '';
+}
+
+function searchStudent360(query, session) {
+  const role = sessionRole_(session);
+  if (!session || !/^(HOD|ADMIN|FACULTY|STUDENT)$/.test(role)) {
+    throw new Error('Only HOD, Admin, authorized faculty, or students can search Student 360 records.');
+  }
+  const search = String(query || '').trim().toLowerCase();
+  if (!search) return { success: true, status: 'success', records: [], items: [] };
+  const ownEnrollment = role === 'STUDENT'
+    ? String(val_(session, ['enrollment', 'enrollmentno', 'loginid', 'id']) || '').trim()
+    : '';
+  if (role === 'STUDENT' && (!ownEnrollment ||
+      normIdentity_(search) !== normIdentity_(ownEnrollment))) {
+    throw new Error('Students can search only their own Student 360 record.');
+  }
+  const masterSheet = ensureStudent360Sheets();
+  const profileRows = [SHEET_NAMES.STUDENT_PROFILE, SHEET_NAMES.STUDENTS_DB, SHEET_NAMES.USERS]
+    .reduce((all, sheetName) => all.concat(readRows_(sheetName)), [])
+    .filter(profile => {
+      const role = val_(profile, ['role', 'userrole', 'accountrole', 'usertype']).toUpperCase();
+      return !role || role === 'STUDENT';
+    });
+  const candidates = Object.create(null);
+
+  student360RowsFresh_(masterSheet).forEach(record => {
+    const key = normIdentity_(val_(record, ['enrollment_no']));
+    if (!key) return;
+    candidates[key] = student360EnrichProfile_(record, profileRows);
+  });
+  profileRows.forEach(profile => {
+    const profileRecord = student360ProfileRecord_(profile);
+    const key = normIdentity_(profileRecord.Enrollment_No);
+    if (key && !candidates[key]) candidates[key] = profileRecord;
+  });
+
+  const certificates = readRows_(SHEET_NAMES.CERTIFICATES);
+  const records = Object.keys(candidates).map(key => {
+    const record = candidates[key];
+    const enrollment = val_(record, ['enrollment_no']);
+    const matches = String(enrollment).toLowerCase().indexOf(search) >= 0 ||
+      String(val_(record, ['name'])).toLowerCase().indexOf(search) >= 0;
+    if (!matches) return null;
+    if (role === 'STUDENT') {
+      if (normIdentity_(enrollment) !== normIdentity_(ownEnrollment)) return null;
+    } else if (!student360CanAccess_(session, val_(record, ['current_sem', 'semester']))) {
+      return null;
+    }
+    record.Certificates = certificates.filter(certificate =>
+      normIdentity_(val_(certificate, ['enrollmentno', 'enrollment'])) === normIdentity_(enrollment)
+    ).map(certificate => ({
+      CertificateID: val_(certificate, ['certificateid', 'id']),
+      EventName: val_(certificate, ['eventname', 'event']),
+      EventDate: val_(certificate, ['eventdate', 'date']),
+      Rank: val_(certificate, ['rank']),
+      Category: val_(certificate, ['category'])
+    }));
+    const performance = getStudentPerformanceRows_(enrollment, 'all', val_(record, ['name']));
+    const attendance = performance.map(item => parseFloat(String(item.attendance || '').replace('%', '')))
+      .filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+    record.Attendance_Percent = attendance.length
+      ? attendance.reduce((sum, value) => sum + value, 0) / attendance.length : '';
+    record.DOB = student360DateOnly_(record.DOB);
+    return student360SafeRecord_(record, session);
+  }).filter(Boolean).slice(0, 30);
+  return { success: true, status: 'success', records: records, items: records };
+}
+
+function student360SaveValue_(key, value) {
+  if (value === undefined || value === null) return '';
+  if (key === 'Subjects_Performance_JSON') {
+    const serialized = typeof value === 'string' ? value.trim() : JSON.stringify(value);
+    if (!serialized) return '';
+    let parsed;
+    try {
+      parsed = JSON.parse(serialized);
+    } catch (error) {
+      throw new Error(key + ' must contain valid JSON.');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error(key + ' must be an object containing semester subject lists.');
+    }
+    const allowedFields = [
+      'Subject_Code', 'Subject_Name', 'Subject_Type', 'Credits', 'Faculty',
+      'Attendance_Percent', 'Attended', 'Conducted', 'MST_1', 'MST_2',
+      'Assignment', 'Quiz', 'Assignment_Max', 'Quiz_Max',
+      'Assignment_1', 'Assignment_2', 'Quiz_1', 'Quiz_2', 'Practical_Lab',
+      'MST_1_Max', 'MST_2_Max', 'Assignment_1_Max', 'Assignment_2_Max',
+      'Quiz_1_Max', 'Quiz_2_Max', 'Practical_Lab_Max',
+      'assignment1', 'assignment1Max', 'assignment1_max',
+      'assignment2', 'assignment2Max', 'assignment2_max',
+      'quiz1', 'quiz1Max', 'quiz1_max',
+      'quiz2', 'quiz2Max', 'quiz2_max',
+      'Internal_Total', 'Remarks'
+    ];
+    const normalized = {};
+    Object.keys(parsed).forEach(semester => {
+      if (!/^[1-8]$/.test(semester) || !Array.isArray(parsed[semester])) {
+        throw new Error(key + ' must use semester keys 1–8 with subject lists.');
+      }
+      const subjects = parsed[semester].map(subject => {
+        if (!subject || typeof subject !== 'object' || Array.isArray(subject)) {
+          throw new Error(key + ' contains an invalid subject entry.');
+        }
+        const clean = {};
+        allowedFields.forEach(field => {
+          const fieldValue = subject[field];
+          if (fieldValue === undefined || fieldValue === null) return;
+          if (typeof fieldValue !== 'string' && typeof fieldValue !== 'number') {
+            throw new Error(key + ' subject fields must be text or numbers.');
+          }
+          const text = String(fieldValue).trim();
+          if (text.length > 2000) throw new Error(key + ' subject fields must be 2,000 characters or fewer.');
+          if (text) clean[field] = text;
+        });
+        return clean;
+      }).filter(subject => Object.keys(subject).length);
+      if (subjects.length) normalized[semester] = subjects;
+    });
+    const cleanJson = JSON.stringify(normalized);
+    if (cleanJson.length > 20000) throw new Error(key + ' must be 20,000 characters or fewer.');
+    return cleanJson;
+  }
+  const jsonFields = [
+    'Sem_SGPA_JSON', 'Mentor_Remarks_JSON', 'Achievements_JSON',
+    'Projects_Internships_JSON', 'Placement_JSON'
+  ];
+  if (jsonFields.indexOf(key) >= 0) {
+    const serialized = typeof value === 'string' ? value.trim() : JSON.stringify(value);
+    if (!serialized) return '';
+    if (serialized.length > 20000) throw new Error(key + ' must be 20,000 characters or fewer.');
+    try {
+      JSON.parse(serialized);
+    } catch (error) {
+      throw new Error(key + ' must contain valid JSON.');
+    }
+    return serialized;
+  }
+  const text = String(value).trim();
+  if (text.length > 20000) throw new Error(key + ' must be 20,000 characters or fewer.');
+  if (key === 'DOB') {
+    if (!text) return '';
+    const dateOnly = student360DateOnly_(text);
+    if (!dateOnly) throw new Error('DOB must be a valid YYYY-MM-DD date.');
+    return dateOnly;
+  }
+  return text;
+}
+
+function saveStudent360Section(payload, session) {
+  if (!session) throw new Error('Please sign in before saving Student 360 data.');
+  const source = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
+  const enrollment = String(val_(source, ['enrollment', 'enrollment_no', 'enrollmentno']) || '').trim();
+  if (!enrollment) throw new Error('Enrollment No. is required to save Student 360 data.');
+  const submitted = source.fields && typeof source.fields === 'object' && !Array.isArray(source.fields)
+    ? source.fields : {};
+  const editableHeaders = STUDENT_360_HEADERS_.filter(header =>
+    ['Enrollment_No', 'Updated_By', 'Updated_At'].indexOf(header) < 0
+  );
+  const updates = {};
+  Object.keys(submitted).forEach(key => {
+    const header = editableHeaders.find(item => headerKey_(item) === headerKey_(key));
+    if (!header) throw new Error('The field "' + key + '" cannot be edited.');
+    updates[header] = student360SaveValue_(header, submitted[key]);
+  });
+  if (!Object.keys(updates).length) throw new Error('No Student 360 fields were provided.');
+  if (!isHodAdminSession_(session) &&
+      (Object.prototype.hasOwnProperty.call(updates, 'Aadhaar_No') ||
+       Object.prototype.hasOwnProperty.call(updates, 'PAN_No'))) {
+    throw new Error('Only HOD/Admin can view or update Aadhaar and PAN details.');
+  }
+
+  const sheet = ensureStudent360Sheets();
+  const actor = session.name || session.email || session.loginId || 'Staff';
+  const role = sessionRole_(session);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const rows = student360RowsFresh_(sheet);
+    const existing = rows.find(row =>
+      normIdentity_(val_(row, ['enrollment_no'])) === normIdentity_(enrollment)
+    );
+    const old = existing || {};
+    const studentProfile = findStudentDetails_(enrollment, val_(updates, ['Name']) || val_(old, ['Name']));
+    const currentSemester = val_(old, ['current_sem']) ||
+      val_(studentProfile, ['semester', 'sem']) || val_(updates, ['Current_Sem']);
+    if (!student360CanAccess_(session, currentSemester)) {
+      throw new Error('You are not authorized to edit this student’s Student 360 record.');
+    }
+    if (role === 'FACULTY' && updates.Current_Sem &&
+        normSemester_(updates.Current_Sem) !== normSemester_(currentSemester)) {
+      throw new Error('Mentors cannot change a student’s current semester.');
+    }
+    const record = {};
+    STUDENT_360_HEADERS_.forEach(header => {
+      record[header] = old[header] === undefined ? '' : old[header];
+    });
+    record.Enrollment_No = enrollment;
+    Object.assign(record, updates, {
+      Updated_By: actor,
+      Updated_At: new Date().toISOString()
+    });
+    student360WriteRecord_(sheet, existing ? existing._rowIndex : 0, record);
+    return {
+      success: true,
+      status: 'success',
+      message: 'Student 360 data saved.',
+      record: student360SafeRecord_(record, session)
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function profileRequestForReview_(id) {
   return readRows_(SHEET_NAMES.PROFILE_REQUESTS).find(row =>
     normIdentity_(val_(row, ['id', 'requestid'])) === normIdentity_(id)
@@ -1550,49 +2465,310 @@ function examFormIdentity_(value) {
   return normIdentity_(value);
 }
 
+function examFormCanonicalSubjectCode_(value) {
+  const withoutVariant = String(value || '').trim().toUpperCase()
+    .replace(/[()[\]{},.;:]/g, ' ')
+    .replace(/(?:[\s._/:-]+(?:MIS|LINUX|LAB))+\s*$/i, '')
+    .trim();
+  const parts = withoutVariant.match(/[A-Z]+|\d+/g);
+  return parts ? parts.join('-') : withoutVariant.replace(/\s+/g, ' ');
+}
+
+function examFormSubjectHasPracticalComponent_(subject) {
+  const practicalFlag = examFormSubjectPracticalFlag_(subject);
+  if (practicalFlag !== null) return practicalFlag;
+  const code = val_(subject, ['code', 'subjectcode', 'coursecode']);
+  const type = String(val_(subject, [
+    'subjecttype', 'type', 'category', 'subjectcategory', 'coursetype'
+  ]) || '').toLowerCase();
+  const name = String(val_(subject, ['subjectname', 'name', 'title', 'coursetitle']) || '')
+    .toLowerCase();
+  return /\b(lab|laboratory|practical|viva|workshop)\b/.test(type + ' ' + name)
+    || /(?:[\s._/:-]+lab)\s*$/i.test(
+      String(code || '').replace(/[()[\]{},.;:]/g, ' ').trim()
+    );
+}
+
+function examFormSubjectPracticalFlag_(subject) {
+  const configured = val_(subject, ['practicalconfigured']);
+  if (configured !== '') return parseBool_(configured);
+  const flag = val_(subject, [
+    'haspractical', 'practicalrequired', 'practicalapplicable',
+    'ispractical', 'practicalcomponent', 'practicalenabled', 'practical'
+  ]);
+  return flag === '' ? null : parseBool_(flag);
+}
+
+function examFormSheetHeaders_(sheetName, defaultHeaders) {
+  const sheet = findExistingSheet_(sheetName);
+  if (!sheet || sheet.getLastRow() < 1 || sheet.getLastColumn() < 1) {
+    return defaultHeaders.slice();
+  }
+  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+    .map(value => String(value || '').trim());
+}
+
+function examFormStatusEnsureHeaders_() {
+  const sheet = findExistingSheet_(SHEET_NAMES.EXAM_FORM_STATUS);
+  if (!sheet || sheet.getLastRow() < 1) return EXAM_FORM_HEADERS_.slice();
+  return EXAM_FORM_HEADERS_.filter(header => headerKey_(header) !== 'practicaldone');
+}
+
+function examFormPracticalHeader_(headers) {
+  return headers.find(header => {
+    const key = headerKey_(header);
+    return key === 'practical' || key === 'practicaldone';
+  }) || '';
+}
+
+function examFormPracticalStorage_() {
+  const statusHeaders = examFormSheetHeaders_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  const requirementHeaders = examFormSheetHeaders_(
+    SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_
+  );
+  return {
+    statusHeader: examFormPracticalHeader_(statusHeaders),
+    requirementHeader: examFormPracticalHeader_(requirementHeaders),
+    requirementSubjectCode: requirementHeaders.some(header =>
+      ['subjectcode', 'coursecode'].indexOf(headerKey_(header)) >= 0
+    )
+  };
+}
+
+function examFormPracticalRequirementKey_(row, sem) {
+  const enrollment = val_(row, ['enrollmentno', 'enrollment']);
+  const subjectCode = val_(row, ['subjectcode', 'coursecode']);
+  if (normSemester_(val_(row, ['semester', 'sem'])) !== sem || !enrollment || !subjectCode) return '';
+  return examFormIdentity_(enrollment) + '|' +
+    examFormIdentity_(examFormCanonicalSubjectCode_(subjectCode));
+}
+
+function examFormPracticalSubjectCodes_(rows, sem) {
+  const byCode = Object.create(null);
+  rows.forEach(row => {
+    if (!examFormPracticalRequirementKey_(row, sem)) return;
+    const subjectCode = examFormCanonicalSubjectCode_(val_(row, ['subjectcode', 'coursecode']));
+    if (subjectCode) byCode[examFormIdentity_(subjectCode)] = true;
+  });
+  return byCode;
+}
+
+function examFormPracticalRequirementsByKey_(rows, sem, practicalHeader) {
+  const byKey = Object.create(null);
+  rows.forEach(row => {
+    const key = examFormPracticalRequirementKey_(row, sem);
+    if (!key) return;
+    const value = val_(row, [practicalHeader, 'practicaldone', 'practical']);
+    if (!byKey[key]) byKey[key] = { hasRow: true, value: '' };
+    if (value !== '') {
+      byKey[key].value = byKey[key].value === ''
+        ? parseBool_(value)
+        : byKey[key].value || parseBool_(value);
+    }
+  });
+  return byKey;
+}
+
+function examFormUpdatePracticalRequirement_(sem, enrollment, subjectCode, value) {
+  const storage = examFormPracticalStorage_();
+  if (!storage.requirementHeader || !storage.requirementSubjectCode) {
+    throw new Error('Practical status is not configured for this subject.');
+  }
+  const headers = examFormSheetHeaders_(
+    SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_
+  );
+  const practicalColumn = headers.findIndex(header =>
+    headerKey_(header) === headerKey_(storage.requirementHeader)
+  );
+  if (practicalColumn < 0) throw new Error('Practical status column was not found.');
+  const rows = readRows_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_);
+  const expectedKey = examFormIdentity_(enrollment) + '|' +
+    examFormIdentity_(examFormCanonicalSubjectCode_(subjectCode));
+  const matches = rows.filter(row => examFormPracticalRequirementKey_(row, sem) === expectedKey);
+  const sheet = findExistingSheet_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS);
+  if (!matches.length) {
+    const canonicalCode = examFormCanonicalSubjectCode_(subjectCode);
+    const timestamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'M/d/yyyy HH:mm:ss');
+    const values = headers.map(header => {
+      const key = headerKey_(header);
+      if (key === 'semester' || key === 'sem') return sem;
+      if (key === 'enrollmentno' || key === 'enrollment') return enrollment;
+      if (key === 'subjectcode' || key === 'coursecode') return canonicalCode;
+      if (key === 'timestamp') return timestamp;
+      if (key === headerKey_(storage.requirementHeader)) return parseBool_(value);
+      return '';
+    });
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length).setValues([values]);
+    invalidateSheetCache_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS);
+    return;
+  }
+  matches.forEach(row =>
+    sheet.getRange(row._rowIndex, practicalColumn + 1).setValue(parseBool_(value))
+  );
+  invalidateSheetCache_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS);
+}
+
+function examFormHasSubjectVariantSuffix_(value) {
+  return /(?:[\s._/:-]+(?:MIS|LINUX|LAB))+\s*$/i.test(
+    String(value || '').replace(/[()[\]{},.;:]/g, ' ').trim()
+  );
+}
+
+function examFormMergeSubjectAliases_(subjects) {
+  const groups = Object.create(null);
+  subjects.forEach(subject => {
+    const code = examFormCanonicalSubjectCode_(subject.code);
+    const sem = normSemester_(subject.sem);
+    if (!code) return;
+    const key = sem + '|' + examFormIdentity_(code);
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(subject);
+  });
+  return Object.keys(groups).map(key => {
+    const aliases = groups[key];
+    const canonicalCode = examFormCanonicalSubjectCode_(aliases[0].code);
+    const base = aliases.find(subject =>
+      !examFormHasSubjectVariantSuffix_(subject.code)) || aliases[0];
+    const merged = Object.assign({}, base, {
+      code: canonicalCode,
+      subjectCode: canonicalCode
+    });
+    ['facultyId', 'facultyName', 'facultyEmail'].forEach(field => {
+      const value = aliases.map(subject => subject[field]).find(item => String(item || '').trim());
+      if (value) merged[field] = value;
+    });
+    const practical = aliases.some(examFormSubjectHasPracticalComponent_);
+    const theory = aliases.some(subject =>
+      /\b(theory|lecture)\b/i.test(
+        String(val_(subject, ['subjecttype', 'type', 'category', 'subjectcategory', 'coursetype']) || '')
+        + ' ' + String(subject.name || '')
+      ));
+    if (practical) {
+      const type = theory ? 'Theory and Practical' : 'Practical';
+      merged.subjecttype = type;
+      merged.subjectType = type;
+      merged.type = type;
+    }
+    return merged;
+  });
+}
+
 function examFormStage_(records) {
   if (records.length && records.every(row => parseBool_(row.HodForwarded))) return 'Completed';
-  if (records.length && records.every(row => parseBool_(row.MentorLocked))) return 'Ready for HOD';
+  if (records.length && records.every(row => parseBool_(row.MentorLocked))) return 'Forwarded to HOD';
   if (records.length && records.every(row => parseBool_(row.FacultyForwarded))) return 'Ready for Mentor';
-  return 'Waiting for Faculty';
+  return 'Awaiting Faculty';
+}
+
+function examFormStageRank_(record) {
+  if (parseBool_(record.HodForwarded)) return 3;
+  if (parseBool_(record.MentorLocked)) return 2;
+  if (parseBool_(record.FacultyForwarded)) return 1;
+  const stage = String(val_(record, ['currentstage', 'stage']) || '').toLowerCase();
+  if (/completed|^hod\s+(forwarded|approved)|^forwarded by hod/.test(stage)) return 3;
+  if (/^forwarded to hod|mentor|locked/.test(stage)) return 2;
+  if (/ready|faculty.*forward|forwarded/.test(stage)) return 1;
+  return 0;
+}
+
+function examFormCachedRows_(kind, sem, buildRows) {
+  const key = kind + '_' + sem;
+  const cloneRows = rows => rows.map(row => Object.assign({}, row));
+  if (Object.prototype.hasOwnProperty.call(MEMORY_EXAM_FORM_CACHE_, key)) {
+    return cloneRows(MEMORY_EXAM_FORM_CACHE_[key]);
+  }
+  try {
+    const cached = CacheService.getScriptCache().get(EXAM_FORM_CACHE_PREFIX_ + key);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed)) {
+        MEMORY_EXAM_FORM_CACHE_[key] = parsed;
+        return cloneRows(parsed);
+      }
+    }
+  } catch (err) {}
+  const rows = buildRows();
+  MEMORY_EXAM_FORM_CACHE_[key] = rows;
+  try {
+    const serialized = JSON.stringify(rows);
+    if (serialized.length < 95000) {
+      CacheService.getScriptCache().put(EXAM_FORM_CACHE_PREFIX_ + key, serialized, SHEET_CACHE_TTL);
+    }
+  } catch (err) {}
+  return cloneRows(rows);
 }
 
 function examFormSubjects_(sem) {
-  const all = readRows_(SHEET_NAMES.ASSIGN_SUBJECTS).concat(readRows_(SHEET_NAMES.ASSIGN_SUB))
-    .concat(readRows_(SHEET_NAMES.SUBJECTS));
-  const seen = {};
-  return all.map(formatSubject_).filter(subject => {
-    const code = String(subject.code || '').trim().toUpperCase();
-    if (!code || normSemester_(subject.sem) !== sem) return false;
-    const key = examFormIdentity_(code);
-    if (seen[key]) return false;
-    seen[key] = true;
-    return true;
+  return examFormCachedRows_('SUBJECTS', sem, () => {
+    const all = readRows_(SHEET_NAMES.ASSIGN_SUBJECTS).concat(readRows_(SHEET_NAMES.ASSIGN_SUB))
+      .concat(readRows_(SHEET_NAMES.SUBJECTS));
+    const matching = all.map(formatSubject_).filter(subject =>
+      subject.code && sem && normSemester_(subject.sem) === sem
+        && !examFormIsStandaloneSubject_(subject));
+    return examFormMergeSubjectAliases_(matching);
   });
 }
 
+function examFormIsStandaloneSubject_(subject) {
+  const code = String(val_(subject, ['code', 'subjectcode', 'coursecode']) || '').toLowerCase();
+  const name = String(val_(subject, ['name', 'subjectname', 'title', 'coursetitle']) || '')
+    .trim().toLowerCase();
+  const type = String(val_(subject, [
+    'type', 'subjecttype', 'category', 'subjectcategory', 'coursetype'
+  ]) || '').toLowerCase();
+  const identity = [code, name, type].join(' ');
+  return /\b(internship|intern)\b/.test(identity)
+    || /\b(minor|major)\s*[- ]?\s*project\b/.test(identity)
+    || /\bproject\b/.test(type)
+    || /^project(?:\s+(?:work|i|ii|iii|iv|[1-4]))?$/.test(name);
+}
+
+function examFormRequirementFields_(subject) {
+  const isLab = examFormSubjectHasPracticalComponent_(subject);
+  return isLab
+    ? ['AssignmentDone', 'QuizDone', 'PracticalDone']
+    : ['AssignmentDone', 'QuizDone'];
+}
+
 function examFormStudents_(sem) {
-  const sheets = [SHEET_NAMES.STUDENTS_DB, SHEET_NAMES.STUDENT_PROFILE, SHEET_NAMES.USERS];
-  const seen = {};
-  const students = [];
-  sheets.forEach(sheetName => {
-    readRows_(sheetName).forEach(row => {
-      const role = val_(row, ['role', 'userrole', 'accountrole', 'usertype']).toUpperCase();
-      const enrollment = val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'enroll',
-        'rollno', 'rollnumber', 'studentid', 'studentnumber', 'loginid', 'id']);
-      const rowSem = normSemester_(val_(row, ['semester', 'sem', 'semesterno']));
-      if (!enrollment || (role && role !== 'STUDENT') || rowSem !== sem) return;
-      const key = examFormIdentity_(enrollment);
-      if (seen[key]) return;
-      seen[key] = true;
-      students.push({
-        enrollment: enrollment,
-        name: val_(row, ['name', 'fullname', 'studentname']) || enrollment,
-        sem: sem
+  return examFormCachedRows_('STUDENTS', sem, () => {
+    const sheets = [SHEET_NAMES.STUDENTS_DB, SHEET_NAMES.STUDENT_PROFILE, SHEET_NAMES.USERS];
+    const seen = {};
+    const students = [];
+    sheets.forEach(sheetName => {
+      readRows_(sheetName).forEach(row => {
+        const role = val_(row, ['role', 'userrole', 'accountrole', 'usertype']).toUpperCase();
+        const enrollment = val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'enroll',
+          'rollno', 'rollnumber', 'studentid', 'studentnumber', 'loginid', 'id']);
+        const rowSem = normSemester_(val_(row, ['semester', 'sem', 'semesterno']));
+        if (!enrollment || (role && role !== 'STUDENT') || !sem || rowSem !== sem) return;
+        const key = examFormIdentity_(enrollment);
+        let student = seen[key];
+        if (!student) {
+          student = {
+            enrollment: enrollment,
+            name: val_(row, ['name', 'fullname', 'studentname']) || enrollment,
+            sem: sem,
+            mentorEmail: '',
+            mentorId: '',
+            mentorName: ''
+          };
+          seen[key] = student;
+          students.push(student);
+        }
+        if (!student.mentorEmail) student.mentorEmail = val_(row, [
+          'classmentoremail', 'assignedmentoremail', 'mentoremail'
+        ]);
+        if (!student.mentorId) student.mentorId = val_(row, [
+          'classmentorid', 'assignedmentorid', 'mentorloginid', 'mentorid'
+        ]);
+        if (!student.mentorName) student.mentorName = val_(row, [
+          'classmentorname', 'assignedmentorname', 'mentorname', 'mentor'
+        ]);
       });
     });
+    return students;
   });
-  return students;
 }
 
 function examFormConfig_() {
@@ -1607,57 +2783,172 @@ function examFormConfig_() {
 
 function examFormEnsureSheets_() {
   getSheetSafe_(SHEET_NAMES.EXAM_FORM_CONFIG, EXAM_FORM_CONFIG_HEADERS_);
-  getSheetSafe_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  getSheetSafe_(SHEET_NAMES.EXAM_FORM_STATUS, examFormStatusEnsureHeaders_());
+  getSheetSafe_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_);
 }
 
-function examFormEnsureRows_(sem) {
+function examFormStandaloneRequirements_(sem) {
+  const requirements = [{ type: 'INTERNSHIP', label: 'Internship', legacyField: 'InternshipDone' }];
+  if (sem === '5' || sem === '6') {
+    requirements.push({ type: 'MINOR_PROJECT', label: 'Minor Project', legacyField: 'MajorProjectDone' });
+  } else if (sem === '7' || sem === '8') {
+    requirements.push({ type: 'MAJOR_PROJECT', label: 'Major Project', legacyField: 'MajorProjectDone' });
+  }
+  return requirements;
+}
+
+function examFormBuildStandaloneRows_(sem, definitions, students, saved, legacyRows) {
+  const existing = {};
+  saved.forEach(row => {
+    if (normSemester_(val_(row, ['semester'])) !== sem) return;
+    existing[examFormIdentity_(val_(row, ['enrollmentno', 'enrollment'])) + '|' +
+      examFormIdentity_(val_(row, ['requirementtype']))] = true;
+  });
+  const legacyByStudent = {};
+  legacyRows.forEach(row => {
+    if (normSemester_(val_(row, ['semester'])) !== sem) return;
+    const enrollmentKey = examFormIdentity_(val_(row, ['enrollmentno', 'enrollment']));
+    if (!legacyByStudent[enrollmentKey]) legacyByStudent[enrollmentKey] = [];
+    legacyByStudent[enrollmentKey].push(row);
+  });
+  const timestamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'M/d/yyyy HH:mm:ss');
+  const missing = [];
+  students.forEach(student => definitions.forEach(definition => {
+    const key = examFormIdentity_(student.enrollment) + '|' + examFormIdentity_(definition.type);
+    if (!examFormIdentity_(student.enrollment) || existing[key]) return;
+    existing[key] = true;
+    const priorRows = legacyByStudent[examFormIdentity_(student.enrollment)] || [];
+    const migratedComplete = priorRows.length > 0
+      && priorRows.every(row => parseBool_(val_(row, [definition.legacyField])));
+    missing.push({
+      Timestamp: timestamp,
+      Semester: sem,
+      EnrollmentNo: student.enrollment,
+      StudentName: student.name,
+      RequirementType: definition.type,
+      RequirementLabel: definition.label,
+      Completed: migratedComplete,
+      UpdatedBy: migratedComplete ? 'Migrated from subject status' : ''
+    });
+  }));
+  return missing;
+}
+
+function examFormEnsureStandaloneRows_(sem, students) {
+  const definitions = examFormStandaloneRequirements_(sem);
+  students = students || examFormStudents_(sem);
+  let saved = readRows_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_);
+  let legacyRows = readRows_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  let missing = examFormBuildStandaloneRows_(sem, definitions, students, saved, legacyRows);
+  if (!missing.length) return;
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const subjects = examFormSubjects_(sem);
-    const students = examFormStudents_(sem);
-    const sheet = getSheetSafe_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
-    const saved = readRows_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
-    const existing = {};
-    saved.forEach(row => {
-      existing[examFormIdentity_(val_(row, ['enrollmentno', 'enrollment'])) + '|' +
-        examFormIdentity_(val_(row, ['subjectcode']))] = true;
-    });
-    const missing = [];
-    students.forEach(student => subjects.forEach(subject => {
-      const key = examFormIdentity_(student.enrollment) + '|' + examFormIdentity_(subject.code);
-      if (existing[key]) return;
-      existing[key] = true;
-      missing.push({
-        Timestamp: Utilities.formatDate(new Date(), 'Asia/Kolkata', 'M/d/yyyy HH:mm:ss'),
-        Semester: sem,
-        EnrollmentNo: student.enrollment,
-        StudentName: student.name,
-        SubjectCode: subject.code,
-        SubjectName: subject.name,
-        FacultyName: subject.facultyName || '',
-        FacultyEmail: subject.facultyEmail || '',
-        AssignmentDone: false,
-        QuizDone: false,
-        PracticalDone: false,
-        FacultyForwarded: false,
-        FacultyBy: '',
-        MentorLocked: false,
-        MentorBy: '',
-        HodForwarded: false,
-        HodBy: '',
-        CurrentStage: 'Waiting for Faculty'
-      });
-    }));
+    invalidateSheetCache_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS);
+    invalidateSheetCache_(SHEET_NAMES.EXAM_FORM_STATUS);
+    saved = readRows_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_);
+    legacyRows = readRows_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+    missing = examFormBuildStandaloneRows_(sem, definitions, students, saved, legacyRows);
     if (!missing.length) return;
+    const sheet = getSheetSafe_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_);
+    const values = missing.map(record =>
+      EXAM_FORM_REQUIREMENT_HEADERS_.map(header => record[header] === undefined ? '' : record[header])
+    );
+    sheet.getRange(sheet.getLastRow() + 1, 1, values.length, EXAM_FORM_REQUIREMENT_HEADERS_.length)
+      .setValues(values);
+    invalidateSheetCache_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function examFormStandaloneRows_(sem) {
+  const definitions = examFormStandaloneRequirements_(sem);
+  const labels = {};
+  definitions.forEach(definition => {
+    labels[examFormIdentity_(definition.type)] = definition.label;
+  });
+  return readRows_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_)
+    .filter(row => normSemester_(val_(row, ['semester'])) === sem)
+    .map(row => {
+      const type = examFormIdentity_(val_(row, ['requirementtype']));
+      return {
+        Semester: sem,
+        EnrollmentNo: val_(row, ['enrollmentno', 'enrollment']),
+        StudentName: val_(row, ['studentname', 'name']),
+        RequirementType: type,
+        RequirementLabel: labels[type] || val_(row, ['requirementlabel']),
+        Completed: parseBool_(val_(row, ['completed']))
+      };
+    });
+}
+
+function examFormBuildMissingSubjectRows_(sem, subjects, students, saved) {
+  const hasPracticalStatusColumn = Boolean(examFormPracticalStorage_().statusHeader);
+  const existing = {};
+  saved.forEach(row => {
+    existing[normSemester_(val_(row, ['semester'])) + '|' +
+      examFormIdentity_(val_(row, ['enrollmentno', 'enrollment'])) + '|' +
+      examFormIdentity_(examFormCanonicalSubjectCode_(val_(row, ['subjectcode'])))] = true;
+  });
+  const timestamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'M/d/yyyy HH:mm:ss');
+  const missing = [];
+  students.forEach(student => subjects.forEach(subject => {
+    if (!student || !examFormIdentity_(student.enrollment) || !subject || !subject.code) return;
+    const key = sem + '|' + examFormIdentity_(student.enrollment) + '|' +
+      examFormIdentity_(examFormCanonicalSubjectCode_(subject.code));
+    if (existing[key]) return;
+    existing[key] = true;
+    const applicable = examFormRequirementFields_(subject);
+    missing.push({
+      Timestamp: timestamp,
+      Semester: sem,
+      EnrollmentNo: student.enrollment,
+      StudentName: student.name,
+      SubjectCode: subject.code,
+      SubjectName: subject.name,
+      FacultyName: subject.facultyName || '',
+      FacultyEmail: subject.facultyEmail || '',
+      AssignmentDone: applicable.indexOf('AssignmentDone') >= 0 ? false : '',
+      QuizDone: applicable.indexOf('QuizDone') >= 0 ? false : '',
+      PracticalDone: applicable.indexOf('PracticalDone') >= 0 && hasPracticalStatusColumn ? false : '',
+      FacultyForwarded: false,
+      FacultyBy: '',
+      MentorLocked: false,
+      MentorBy: '',
+      HodForwarded: false,
+      HodBy: '',
+      CurrentStage: 'Awaiting Faculty'
+    });
+  }));
+  return missing;
+}
+
+function examFormEnsureRows_(sem, subjects, students) {
+  subjects = subjects || examFormSubjects_(sem);
+  students = students || examFormStudents_(sem);
+  let saved = readRows_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  let missing = examFormBuildMissingSubjectRows_(sem, subjects, students, saved);
+  if (!missing.length) return;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    invalidateSheetCache_(SHEET_NAMES.EXAM_FORM_STATUS);
+    saved = readRows_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+    missing = examFormBuildMissingSubjectRows_(sem, subjects, students, saved);
+    if (!missing.length) return;
+
+    const ensureHeaders = examFormStatusEnsureHeaders_();
+    const sheet = getSheetSafe_(SHEET_NAMES.EXAM_FORM_STATUS, ensureHeaders);
     let lastColumn = sheet.getLastColumn();
     if (!lastColumn) {
-      sheet.getRange(1, 1, 1, EXAM_FORM_HEADERS_.length).setValues([EXAM_FORM_HEADERS_]);
-      lastColumn = EXAM_FORM_HEADERS_.length;
+      sheet.getRange(1, 1, 1, ensureHeaders.length).setValues([ensureHeaders]);
+      lastColumn = ensureHeaders.length;
     }
     let headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0]
       .map(value => String(value || '').trim());
-    EXAM_FORM_HEADERS_.forEach(header => {
+    ensureHeaders.forEach(header => {
       if (headers.some(existingHeader => headerKey_(existingHeader) === headerKey_(header))) return;
       lastColumn++;
       sheet.getRange(1, lastColumn).setValue(header);
@@ -1665,6 +2956,7 @@ function examFormEnsureRows_(sem) {
     });
     const values = missing.map(record => headers.map(header => {
       const key = headerKey_(header);
+      if (key === 'practical' || key === 'practicaldone') return record.PracticalDone || '';
       const field = Object.keys(record).find(name => headerKey_(name) === key);
       return field ? record[field] : '';
     }));
@@ -1675,12 +2967,17 @@ function examFormEnsureRows_(sem) {
   }
 }
 
-function examFormAssignmentForSession_(session, sem, code) {
+function examFormAssignmentForSession_(session, sem, code, subjects) {
   if (!session || sessionRole_(session) !== 'FACULTY') return false;
-  const email = examFormIdentity_(session.email);
-  const ids = [session.loginId, session.id].map(examFormIdentity_).filter(Boolean);
-  return examFormSubjects_(sem).some(subject =>
-    examFormIdentity_(subject.code) === examFormIdentity_(code) &&
+  const email = examFormIdentity_(val_(session, ['email', 'mail']));
+  const ids = [
+    val_(session, ['loginId', 'login_id']),
+    val_(session, ['id', 'username', 'user']),
+    val_(session, ['mentorIds', 'mentorId'])
+  ].join(',').split(/[,;|]/).map(examFormIdentity_).filter(Boolean);
+  return (subjects || examFormSubjects_(sem)).some(subject =>
+    examFormIdentity_(examFormCanonicalSubjectCode_(subject.code)) ===
+      examFormIdentity_(examFormCanonicalSubjectCode_(code)) &&
     ((email && email === examFormIdentity_(subject.facultyEmail)) ||
       ids.indexOf(examFormIdentity_(subject.facultyId)) >= 0)
   );
@@ -1691,31 +2988,121 @@ function examFormCanMentor_(session, sem) {
     mentorSemestersForSession_(session).indexOf(sem) >= 0;
 }
 
-function examFormCurrentRows_(sem) {
-  const subjects = examFormSubjects_(sem);
-  const students = examFormStudents_(sem);
+function examFormMentorMatchesStudent_(session, student) {
+  if (!session || !student) return false;
+  const mappedEmail = examFormIdentity_(student.mentorEmail);
+  const mappedId = examFormIdentity_(student.mentorId);
+  const mappedName = examFormIdentity_(student.mentorName);
+  if (!mappedEmail && !mappedId && !mappedName) return true;
+
+  const sessionEmail = examFormIdentity_(val_(session, ['email', 'mail']));
+  const sessionIds = [
+    val_(session, ['loginId', 'login_id']),
+    val_(session, ['id', 'username', 'user']),
+    val_(session, ['mentorIds', 'mentorId'])
+  ].join(',').split(/[,;|]/).map(examFormIdentity_).filter(Boolean);
+  const sessionName = examFormIdentity_(val_(session, ['name', 'fullname']));
+  if (mappedEmail || mappedId) {
+    return Boolean((mappedEmail && sessionEmail && mappedEmail === sessionEmail) ||
+      (mappedId && sessionIds.indexOf(mappedId) >= 0));
+  }
+  return Boolean(mappedName && sessionName && mappedName === sessionName);
+}
+
+function examFormCurrentRows_(sem, subjects, students) {
+  subjects = subjects || examFormSubjects_(sem);
+  students = students || examFormStudents_(sem);
   const saved = readRows_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  const practicalStorage = examFormPracticalStorage_();
+  const practicalRequirementRows = practicalStorage.requirementHeader &&
+      practicalStorage.requirementSubjectCode
+    ? readRows_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_)
+    : [];
+  const practicalSubjectCodes = examFormPracticalSubjectCodes_(practicalRequirementRows, sem);
+  const practicalRequirementsByKey = examFormPracticalRequirementsByKey_(
+    practicalRequirementRows, sem, practicalStorage.requirementHeader
+  );
   const byKey = {};
   saved.forEach(row => {
     if (normSemester_(val_(row, ['semester'])) !== sem) return;
-    byKey[examFormIdentity_(val_(row, ['enrollmentno', 'enrollment'])) + '|' +
-      examFormIdentity_(val_(row, ['subjectcode']))] = row;
+    const key = examFormIdentity_(val_(row, ['enrollmentno', 'enrollment'])) + '|' +
+      examFormIdentity_(examFormCanonicalSubjectCode_(val_(row, ['subjectcode'])));
+    if (!byKey[key]) {
+      byKey[key] = Object.assign({}, row);
+      return;
+    }
+    const merged = byKey[key];
+    [
+      'AssignmentDone', 'QuizDone', 'PracticalDone',
+      'FacultyForwarded', 'MentorLocked', 'HodForwarded'
+    ].forEach(field => {
+      const valueNames = field === 'PracticalDone' ? ['PracticalDone', 'Practical'] : [field];
+      const hasValue = val_(merged, valueNames) !== '' || val_(row, valueNames) !== '';
+      if (field !== 'PracticalDone' || hasValue) {
+        merged[field] = parseBool_(val_(merged, valueNames)) || parseBool_(val_(row, valueNames));
+      }
+    });
+    const stageRank = Math.max(examFormStageRank_(merged), examFormStageRank_(row));
+    merged.HodForwarded = stageRank >= 3;
+    merged.MentorLocked = stageRank >= 2;
+    merged.FacultyForwarded = stageRank >= 1;
+    ['FacultyBy', 'MentorBy', 'HodBy'].forEach((field, index) => {
+      const flag = ['FacultyForwarded', 'MentorLocked', 'HodForwarded'][index];
+      if (parseBool_(row[flag]) && val_(row, [field])) merged[field] = row[field];
+    });
+  });
+  Object.keys(byKey).forEach(key => {
+    const record = byKey[key];
+    const stageRank = examFormStageRank_(record);
+    record.HodForwarded = stageRank >= 3;
+    record.MentorLocked = stageRank >= 2;
+    record.FacultyForwarded = stageRank >= 1;
+    record.CurrentStage = examFormStage_([record]);
   });
   const records = [];
   students.forEach(student => subjects.forEach(subject => {
-    const key = examFormIdentity_(student.enrollment) + '|' + examFormIdentity_(subject.code);
+    if (!student || !examFormIdentity_(student.enrollment) || !subject || !subject.code) return;
+    const canonicalCode = examFormCanonicalSubjectCode_(subject.code);
+    const key = examFormIdentity_(student.enrollment) + '|' + examFormIdentity_(canonicalCode);
     const existing = byKey[key] || {};
+    const practicalRequirement = practicalRequirementsByKey[key];
+    const statusPracticalValue = val_(existing, ['practicaldone', 'practical']);
+    const practicalValue = statusPracticalValue !== ''
+      ? statusPracticalValue
+      : practicalRequirement ? practicalRequirement.value : '';
+    const subjectCodeKey = examFormIdentity_(canonicalCode);
+    const practicalFlag = examFormSubjectPracticalFlag_(subject);
+    const subjectHasPractical = practicalFlag === null
+      ? examFormSubjectHasPracticalComponent_(subject) || Boolean(practicalSubjectCodes[subjectCodeKey])
+      : practicalFlag;
+    const practicalConfigured = Boolean(
+      practicalStorage.statusHeader || practicalSubjectCodes[subjectCodeKey]
+    )
+      && subjectHasPractical;
+    const applicableRequirements = examFormRequirementFields_(Object.assign({}, subject, {
+      PracticalConfigured: practicalConfigured
+    }));
+    const requirementStatus = {
+      AssignmentDone: applicableRequirements.indexOf('AssignmentDone') >= 0
+        ? parseBool_(existing.AssignmentDone) : '',
+      QuizDone: applicableRequirements.indexOf('QuizDone') >= 0
+        ? parseBool_(existing.QuizDone) : '',
+      PracticalDone: applicableRequirements.indexOf('PracticalDone') >= 0
+        ? parseBool_(practicalValue) : ''
+    };
     records.push(Object.assign({}, existing, {
       Semester: sem,
       EnrollmentNo: student.enrollment,
       StudentName: student.name,
-      SubjectCode: subject.code,
+      SubjectCode: canonicalCode,
       SubjectName: subject.name,
+      SubjectType: val_(subject, ['subjecttype', 'type', 'category', 'subjectcategory']),
       FacultyName: subject.facultyName || '',
       FacultyEmail: subject.facultyEmail || '',
-      AssignmentDone: parseBool_(existing.AssignmentDone),
-      QuizDone: parseBool_(existing.QuizDone),
-      PracticalDone: parseBool_(existing.PracticalDone),
+      AssignmentDone: requirementStatus.AssignmentDone,
+      QuizDone: requirementStatus.QuizDone,
+      PracticalDone: requirementStatus.PracticalDone,
+      PracticalConfigured: practicalConfigured,
       FacultyForwarded: parseBool_(existing.FacultyForwarded),
       FacultyBy: val_(existing, ['facultyby']),
       MentorLocked: parseBool_(existing.MentorLocked),
@@ -1732,71 +3119,620 @@ function examFormSaveRecord_(record) {
     Timestamp: Utilities.formatDate(new Date(), 'Asia/Kolkata', 'M/d/yyyy HH:mm:ss'),
     CurrentStage: record.CurrentStage || examFormStage_([record])
   });
-  upsertRow_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_, saved, row =>
+  const storage = examFormPracticalStorage_();
+  const headers = examFormSheetHeaders_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  if (storage.statusHeader && headerKey_(storage.statusHeader) === 'practical') {
+    saved[storage.statusHeader] = saved.PracticalDone;
+  }
+  upsertRow_(SHEET_NAMES.EXAM_FORM_STATUS, headers, saved, row =>
     normSemester_(val_(row, ['semester'])) === normSemester_(saved.Semester) &&
     examFormIdentity_(val_(row, ['enrollmentno', 'enrollment'])) === examFormIdentity_(saved.EnrollmentNo) &&
-    examFormIdentity_(val_(row, ['subjectcode'])) === examFormIdentity_(saved.SubjectCode)
+    examFormIdentity_(examFormCanonicalSubjectCode_(val_(row, ['subjectcode']))) ===
+      examFormIdentity_(examFormCanonicalSubjectCode_(saved.SubjectCode))
   );
   return saved;
 }
 
+function examFormWriteStatusField_(record, field, value) {
+  if (!record || !(Number(record._rowIndex) > 1)) return false;
+  const headers = examFormSheetHeaders_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  const fieldKey = headerKey_(field);
+  const column = headers.findIndex(header => {
+    const key = headerKey_(header);
+    return fieldKey === 'practicaldone'
+      ? key === 'practical' || key === 'practicaldone'
+      : key === fieldKey;
+  });
+  if (column < 0) return false;
+  const sheet = findExistingSheet_(SHEET_NAMES.EXAM_FORM_STATUS);
+  if (!sheet) return false;
+  sheet.getRange(Number(record._rowIndex), column + 1).setValue(value);
+  return true;
+}
+
+function getRegistrarForwardedForms_(session) {
+  if (!session || sessionRole_(session) !== 'REGISTRAR') {
+    const error = new Error('Only Registrar accounts can view HOD-forwarded exam forms.');
+    error.code = 'FORBIDDEN';
+    throw error;
+  }
+
+  const studentsByEnrollment = Object.create(null);
+  [SHEET_NAMES.STUDENT_PROFILE, SHEET_NAMES.STUDENTS_DB, SHEET_NAMES.USERS]
+    .forEach(sheetName => {
+      readRows_(sheetName).forEach(row => {
+        const role = val_(row, ['role', 'userrole', 'designation']).toUpperCase();
+        if (role && role !== 'STUDENT') return;
+        const enrollment = val_(row, [
+          'enrollment', 'enrollmentno', 'enrollmentnumber', 'studentid',
+          'studentnumber', 'rollno', 'rollnumber', 'loginid', 'id', 'username'
+        ]);
+        const key = examFormIdentity_(enrollment);
+        if (!key) return;
+        if (!studentsByEnrollment[key]) studentsByEnrollment[key] = { name: '', branch: '' };
+        const student = studentsByEnrollment[key];
+        student.name = student.name || val_(row, ['studentname', 'fullname', 'name']);
+        student.branch = student.branch ||
+          val_(row, ['branch', 'branchname', 'department', 'departmentname', 'dept', 'program']);
+      });
+    });
+
+  const forms = Object.create(null);
+  readRows_(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_).forEach(row => {
+    const semester = normSemester_(val_(row, ['semester', 'sem']));
+    const enrollment = val_(row, ['enrollmentno', 'enrollment', 'enrollmentnumber']);
+    const subjectCode = examFormCanonicalSubjectCode_(val_(row, ['subjectcode', 'code']));
+    if (!/^[1-8]$/.test(semester) || !enrollment || !subjectCode) return;
+    const studentKey = examFormIdentity_(enrollment);
+    const key = studentKey + '|' + semester;
+    if (!forms[key]) {
+      forms[key] = {
+        enrollment: enrollment,
+        semester: semester,
+        name: val_(row, ['studentname', 'name']) || enrollment,
+        subjects: Object.create(null),
+        latestForwardedAt: 0
+      };
+    }
+    const form = forms[key];
+    if (!form.subjects[subjectCode]) form.subjects[subjectCode] = { forwarded: false };
+    const subject = form.subjects[subjectCode];
+    const stage = String(val_(row, ['currentstage', 'stage']) || '').trim();
+    const forwarded = parseBool_(val_(row, ['hodforwarded'])) ||
+      /^(completed|forwarded by hod|hod forwarded|hod approved)$/i.test(stage);
+    if (!forwarded) return;
+    subject.forwarded = true;
+    const timestamp = Date.parse(val_(row, ['timestamp', 'updatedat', 'createdat']));
+    if (!isNaN(timestamp)) form.latestForwardedAt = Math.max(form.latestForwardedAt, timestamp);
+  });
+
+  const recordsByStudent = Object.create(null);
+  Object.keys(forms).forEach(key => {
+    const form = forms[key];
+    const subjects = Object.keys(form.subjects);
+    if (!subjects.length || !subjects.every(code => form.subjects[code].forwarded)) return;
+    const details = studentsByEnrollment[examFormIdentity_(form.enrollment)] || {};
+    const record = {
+      EnrollmentNumber: form.enrollment,
+      StudentName: details.name || form.name,
+      Semester: form.semester,
+      Branch: details.branch || '',
+      SubjectsForwarded: subjects.length,
+      Status: 'Forwarded by HOD'
+    };
+    const studentKey = examFormIdentity_(form.enrollment);
+    const previous = recordsByStudent[studentKey];
+    if (!previous || form.latestForwardedAt > previous.updatedAt ||
+        (form.latestForwardedAt === previous.updatedAt &&
+          Number(form.semester) > Number(previous.record.Semester))) {
+      recordsByStudent[studentKey] = {
+        record: record,
+        updatedAt: form.latestForwardedAt
+      };
+    }
+  });
+  const records = Object.keys(recordsByStudent).map(key => recordsByStudent[key].record);
+  records.sort((a, b) => Number(a.Semester) - Number(b.Semester)
+    || String(a.StudentName).localeCompare(String(b.StudentName))
+    || String(a.EnrollmentNumber).localeCompare(String(b.EnrollmentNumber)));
+  return {
+    ok: true,
+    success: true,
+    status: 'ok',
+    action: 'getRegistrarForwardedForms',
+    records: records,
+    count: records.length
+  };
+}
+
+function certificateRole_(session) {
+  return sessionRole_(session);
+}
+
+function requireCertificateRole_(session, roles) {
+  const role = certificateRole_(session);
+  if (!session || roles.indexOf(role) < 0) {
+    const error = new Error('You do not have permission to access certificates.');
+    error.code = 'FORBIDDEN';
+    throw error;
+  }
+  return role;
+}
+
+function facultyCertificateUsers_() {
+  return readRows_(SHEET_NAMES.USERS).filter(row =>
+    normalizePortalRole_(val_(row, ['role', 'userrole', 'designation', 'type'])) === 'FACULTY' &&
+    val_(row, ['loginid', 'login_id', 'id', 'username', 'user'])
+  );
+}
+
+function findFacultyCertificateUser_(loginId) {
+  const target = normIdentity_(loginId);
+  if (!target) return null;
+  const matches = facultyCertificateUsers_().filter(row =>
+    normIdentity_(val_(row, ['loginid', 'login_id', 'id', 'username', 'user'])) === target
+  );
+  if (matches.length > 1) {
+    throw new Error('The faculty login ID is duplicated in the Users sheet.');
+  }
+  return matches[0] || null;
+}
+
+function certificateAccessEnabled_(value) {
+  return value === true || String(value === null || value === undefined ? '' : value)
+    .trim().toUpperCase() === 'TRUE';
+}
+
+function certificateAccessForSession_(session) {
+  const role = sessionRole_(session);
+  if (role === 'ADMIN' || role === 'HOD') {
+    return { certAccess: true, assignedEvent: '' };
+  }
+  const user = findFacultyCertificateUser_(val_(session, ['loginid', 'id', 'username', 'user']));
+  return {
+    certAccess: Boolean(user && certificateAccessEnabled_(val_(user, ['certaccess']))),
+    assignedEvent: user ? val_(user, ['assignedevent']) : ''
+  };
+}
+
+function requireFacultyCertificateAccess_(session) {
+  if (sessionRole_(session) !== 'FACULTY') {
+    return { certAccess: true, assignedEvent: '' };
+  }
+  const access = certificateAccessForSession_(session);
+  if (!access.certAccess) {
+    const error = new Error('Certificate access is locked. Request access from HOD/Admin.');
+    error.code = 'FORBIDDEN';
+    throw error;
+  }
+  return access;
+}
+
+function requireAssignedCertificateEvent_(access, eventName) {
+  if (access.assignedEvent && norm_(eventName) !== norm_(access.assignedEvent)) {
+    const error = new Error('You may issue or delete certificates only for your assigned event: ' +
+      access.assignedEvent + '.');
+    error.code = 'FORBIDDEN';
+    throw error;
+  }
+}
+
+function getCertificateAccessList_(session) {
+  requireHodAdmin_(session);
+  const usersSheet = findExistingSheet_(SHEET_NAMES.USERS);
+  if (!usersSheet) throw new Error('The Users sheet was not found.');
+  getSheetSafe_(SHEET_NAMES.USERS, CERTIFICATE_ACCESS_HEADERS_);
+  invalidateSheetCache_(SHEET_NAMES.USERS);
+  const faculty = facultyCertificateUsers_().map(row => ({
+    loginId: val_(row, ['loginid', 'login_id', 'id', 'username', 'user']),
+    name: val_(row, ['name', 'fullname', 'full_name', 'facultyname']) || 'Unnamed faculty',
+    certAccess: certificateAccessEnabled_(val_(row, ['certaccess'])),
+    assignedEvent: val_(row, ['assignedevent'])
+  }));
+  return { ok: true, success: true, status: 'ok', faculty: faculty, count: faculty.length };
+}
+
+function updateCertificateAccess_(p, session) {
+  requireHodAdmin_(session);
+  const loginId = val_(p, ['loginid', 'id', 'username']);
+  const accessValue = val_(p, ['certaccess']);
+  const assignedEvent = val_(p, ['assignedevent']);
+  if (!loginId) throw new Error('Faculty login ID is required.');
+  if (!/^(true|false)$/i.test(accessValue)) {
+    throw new Error('Certificate access must be TRUE or FALSE.');
+  }
+  if (assignedEvent.length > 180) throw new Error('Assigned event must be 180 characters or fewer.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const usersSheet = findExistingSheet_(SHEET_NAMES.USERS);
+    if (!usersSheet) throw new Error('The Users sheet was not found.');
+    const sheet = getSheetSafe_(SHEET_NAMES.USERS, CERTIFICATE_ACCESS_HEADERS_);
+    invalidateSheetCache_(SHEET_NAMES.USERS);
+    const faculty = findFacultyCertificateUser_(loginId);
+    if (!faculty) throw new Error('The faculty login ID was not found in the Users sheet.');
+    const lastColumn = sheet.getLastColumn();
+    const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+    const accessColumn = headers.findIndex(header =>
+      headerKey_(header) === headerKey_('CertAccess')
+    );
+    const eventColumn = headers.findIndex(header =>
+      headerKey_(header) === headerKey_('AssignedEvent')
+    );
+    if (accessColumn < 0 || eventColumn < 0) {
+      throw new Error('Users sheet is missing the certificate access columns.');
+    }
+    sheet.getRange(faculty._rowIndex, accessColumn + 1).setValue(accessValue.toLowerCase() === 'true');
+    sheet.getRange(faculty._rowIndex, eventColumn + 1).setValue(assignedEvent);
+    invalidateSheetCache_(SHEET_NAMES.USERS);
+  } finally {
+    lock.releaseLock();
+  }
+  return {
+    ok: true,
+    success: true,
+    status: 'ok',
+    faculty: {
+      loginId: loginId,
+      certAccess: accessValue.toLowerCase() === 'true',
+      assignedEvent: assignedEvent
+    }
+  };
+}
+
+function lookupStudentByEnrollment_(enrollmentNo) {
+  const requested = String(enrollmentNo || '').trim();
+  if (!requested) throw new Error('Enter an enrollment number.');
+  const target = normIdentity_(requested);
+  const found = { enrollment: requested, name: '', semester: '', department: '' };
+  [SHEET_NAMES.USERS, SHEET_NAMES.STUDENT_PROFILE, SHEET_NAMES.STUDENTS_DB].forEach(sheetName => {
+    readRows_(sheetName).forEach(row => {
+      const enrollment = val_(row, [
+        'enrollmentno', 'enrollmentnumber', 'enrollment', 'studentid', 'studentnumber',
+        'rollno', 'rollnumber', 'loginid', 'login_id', 'username', 'id'
+      ]);
+      if (!enrollment || normIdentity_(enrollment) !== target) return;
+      const role = normalizePortalRole_(val_(row, ['role', 'userrole', 'designation']));
+      if (role && role !== 'STUDENT') return;
+      found.enrollment = enrollment;
+      found.name = found.name || val_(row, ['studentname', 'fullname', 'name']);
+      found.semester = found.semester || val_(row, ['semester', 'sem']);
+      found.department = found.department ||
+        val_(row, ['department', 'departmentname', 'branch', 'branchname', 'program', 'dept']);
+    });
+  });
+  if (!found.name) {
+    const error = new Error('No student was found for enrollment number ' + requested + '.');
+    error.code = 'STUDENT_NOT_FOUND';
+    throw error;
+  }
+  return found;
+}
+
+function certificateForClient_(row) {
+  return {
+    CertificateID: val_(row, ['certificateid']),
+    RowNumber: Number(row._rowIndex || val_(row, ['rownumber', 'rowindex'])) || '',
+    EnrollmentNo: val_(row, ['enrollmentno']),
+    StudentName: val_(row, ['studentname']),
+    Semester: val_(row, ['semester']),
+    Department: val_(row, ['department']),
+    Rank: val_(row, ['rank']),
+    EventName: val_(row, ['eventname']),
+    EventDate: val_(row, ['eventdate']),
+    Category: val_(row, ['category']),
+    IssuedBy: val_(row, ['issuedby']),
+    IssuedAt: val_(row, ['issuedat'])
+  };
+}
+
+function lookupStudentByEnrollmentAction_(p, session) {
+  requireCertificateRole_(session, ['FACULTY', 'MENTOR', 'HOD', 'ADMIN']);
+  const student = lookupStudentByEnrollment_(val_(p, ['enrollmentno', 'enrollment', 'studentid']));
+  return {
+    ok: true,
+    success: true,
+    status: 'ok',
+    student: {
+      EnrollmentNo: student.enrollment,
+      StudentName: student.name,
+      Semester: student.semester ? normSemester_(student.semester) : '',
+      Department: student.department
+    }
+  };
+}
+
+function issueCertificate_(p, session) {
+  requireCertificateRole_(session, ['FACULTY', 'MENTOR', 'HOD', 'ADMIN']);
+  const access = requireFacultyCertificateAccess_(session);
+  const enrollment = val_(p, ['enrollmentno', 'enrollment', 'studentid']);
+  const eventName = val_(p, ['eventname', 'event']);
+  const eventDate = val_(p, ['eventdate', 'date']);
+  const category = val_(p, ['category']);
+  requireAssignedCertificateEvent_(access, eventName);
+  const student = lookupStudentByEnrollment_(enrollment);
+  const semester = normSemester_(val_(p, ['semester', 'sem']));
+  const rank = val_(p, ['rank', 'position']);
+  if (!/^[1-8]$/.test(semester)) throw new Error('Select a semester from 1 to 8.');
+  if (!rank) throw new Error('Enter a rank or position.');
+  if (!eventName) throw new Error('Enter the event name.');
+  const dateParts = eventDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const parsedEventDate = dateParts
+    ? new Date(Date.UTC(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3])))
+    : null;
+  if (!parsedEventDate || parsedEventDate.getUTCFullYear() !== Number(dateParts[1])
+      || parsedEventDate.getUTCMonth() !== Number(dateParts[2]) - 1
+      || parsedEventDate.getUTCDate() !== Number(dateParts[3])) {
+    throw new Error('Enter a valid event date.');
+  }
+  if (['Competition', 'Fest', 'Sports', 'Gaming', 'Other'].indexOf(category) < 0) {
+    throw new Error('Select a valid certificate category.');
+  }
+
+  const certificate = {
+    CertificateID: 'JNCT-CERT-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase(),
+    EnrollmentNo: student.enrollment,
+    StudentName: student.name,
+    Semester: semester,
+    Department: student.department || 'CSE - AI & Data Science',
+    Rank: rank,
+    EventName: eventName,
+    EventDate: eventDate,
+    Category: category,
+    IssuedBy: val_(session, ['loginid', 'id', 'name']),
+    IssuedAt: Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss')
+  };
+  getSheetSafe_(SHEET_NAMES.CERTIFICATES, CERTIFICATE_HEADERS_);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    upsertRow_(SHEET_NAMES.CERTIFICATES, CERTIFICATE_HEADERS_, certificate, null);
+    invalidateSheetCache_(SHEET_NAMES.CERTIFICATES);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, success: true, status: 'ok', certificate: certificate };
+}
+
+function getCertificates_(p, session) {
+  const role = requireCertificateRole_(session, ['STUDENT', 'FACULTY', 'MENTOR', 'HOD', 'ADMIN']);
+  const requestedEnrollment = val_(p, ['enrollmentno', 'enrollment']);
+  const ownEnrollment = val_(session, ['enrollment', 'enrollmentno', 'loginid', 'id']);
+  if (role === 'STUDENT' && !ownEnrollment) {
+    throw new Error('Your account does not have an enrollment number linked to it.');
+  }
+  const filterEnrollment = role === 'STUDENT' ? ownEnrollment : requestedEnrollment;
+  const semester = normSemester_(val_(p, ['semester', 'sem']));
+  const query = norm_(val_(p, ['query', 'searchtext', 'search']));
+  const records = readRows_(SHEET_NAMES.CERTIFICATES, CERTIFICATE_HEADERS_)
+    .map(row => {
+      const certificate = certificateForClient_(row);
+      if (role === 'STUDENT') delete certificate.RowNumber;
+      return certificate;
+    })
+    .filter(certificate => {
+      if (filterEnrollment && normIdentity_(certificate.EnrollmentNo) !== normIdentity_(filterEnrollment)) return false;
+      if (semester !== 'all' && normSemester_(certificate.Semester) !== semester) return false;
+      if (query && [
+        certificate.EnrollmentNo, certificate.StudentName, certificate.EventName,
+        certificate.Category, certificate.Rank
+      ].join(' ').toLowerCase().indexOf(query) < 0) return false;
+      return true;
+    })
+    .sort((a, b) => String(b.IssuedAt).localeCompare(String(a.IssuedAt)));
+  const result = { ok: true, success: true, status: 'ok', records: records, count: records.length };
+  if (role === 'FACULTY') result.certificateAccess = certificateAccessForSession_(session);
+  return result;
+}
+
+function deleteCertificate_(p, session) {
+  const role = requireCertificateRole_(session, ['FACULTY', 'MENTOR', 'HOD', 'ADMIN']);
+  const access = requireFacultyCertificateAccess_(session);
+  const certificateId = String(val_(p, ['certificateid', 'deletedid', 'id']) || '').trim();
+  if (!certificateId) throw new Error('Certificate ID is required.');
+  const sheet = findExistingSheet_(SHEET_NAMES.CERTIFICATES);
+  if (!sheet) throw new Error('Certificate was not found.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    invalidateSheetCache_(SHEET_NAMES.CERTIFICATES);
+    const lastRow = sheet.getLastRow();
+    const lastColumn = sheet.getLastColumn();
+    if (lastRow < 2 || lastColumn < 1) throw new Error('Certificate was not found.');
+
+    const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+    const certificateIdColumn = headers.findIndex(header =>
+      headerKey_(header) === headerKey_('CertificateID')
+    );
+    if (certificateIdColumn < 0) {
+      throw new Error('CERTIFICATES is missing its CertificateID column.');
+    }
+
+    const idValues = sheet.getRange(2, certificateIdColumn + 1, lastRow - 1, 1).getValues();
+    const matches = [];
+    idValues.forEach((value, index) => {
+      if (String(value[0] || '').trim() === certificateId) matches.push(index + 2);
+    });
+    if (matches.length > 1) {
+      throw new Error('This CertificateID is duplicated in CERTIFICATES; refresh the list before deleting.');
+    }
+
+    let targetRow = 0;
+    const fallbackRow = Number(val_(p, ['rowindex', 'sheetrow', 'rownumber']));
+    if (Number.isInteger(fallbackRow) && fallbackRow >= 2 && fallbackRow <= lastRow) {
+      const fallbackValues = sheet.getRange(fallbackRow, 1, 1, lastColumn).getValues()[0];
+      if (String(fallbackValues[certificateIdColumn] || '').trim() === certificateId &&
+          (!matches.length || matches[0] === fallbackRow)) {
+        targetRow = fallbackRow;
+      }
+    }
+    if (!targetRow) targetRow = matches[0] || 0;
+    if (!targetRow) throw new Error('Certificate was not found.');
+
+    const rowValues = sheet.getRange(targetRow, 1, 1, lastColumn).getValues()[0];
+    if (String(rowValues[certificateIdColumn] || '').trim() !== certificateId) {
+      throw new Error('The certificate row changed. Refresh the list and try again.');
+    }
+    const record = {};
+    headers.forEach((header, index) => {
+      const key = String(header || '').trim();
+      if (key) record[key] = rowValues[index];
+    });
+    requireAssignedCertificateEvent_(access, val_(record, ['eventname']));
+    const issuer = val_(record, ['issuedby']);
+    const actor = val_(session, ['loginid', 'id', 'name']);
+    if (role !== 'HOD' && role !== 'ADMIN' && normIdentity_(issuer) !== normIdentity_(actor)) {
+      const error = new Error('You can delete only certificates you issued.');
+      error.code = 'FORBIDDEN';
+      throw error;
+    }
+    sheet.deleteRow(targetRow);
+    invalidateSheetCache_(SHEET_NAMES.CERTIFICATES);
+    SpreadsheetApp.flush();
+
+    const remainingLastRow = sheet.getLastRow();
+    const remainingIds = remainingLastRow >= 2
+      ? sheet.getRange(2, certificateIdColumn + 1, remainingLastRow - 1, 1).getValues()
+      : [];
+    const stillExists = remainingIds.some(value =>
+      String(value[0] || '').trim() === certificateId
+    );
+    if (stillExists) {
+      console.error('Certificate deletion verification failed.', {
+        certificateId: certificateId,
+        sheetRow: targetRow
+      });
+      throw new Error('The certificate row remains in CERTIFICATES after deletion. Refresh and retry.');
+    }
+    console.log('Certificate deletion verified.', {
+      certificateId: certificateId,
+      sheetRow: targetRow
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return {
+    ok: true,
+    success: true,
+    status: 'ok',
+    deletedId: certificateId,
+    certificateId: certificateId
+  };
+}
+
 function getExamFormStatus_(p, session) {
   try {
-    examFormEnsureSheets_();
-    return getExamFormStatusUnsafe_(p, session);
+    return Object.assign({
+      ok: true,
+      success: true,
+      status: 'ok'
+    }, getExamFormStatusUnsafe_(p, session));
   } catch (err) {
-    const message = errorMessage_(err);
-    return {
-      success: false,
-      ok: false,
-      status: 'error',
-      action: 'getExamFormData',
-      message: message,
-      error: message,
-      details: errorDetails_(err),
-      stack: err && err.stack ? String(err.stack) : ''
-    };
+    return examFormErrorResponse_(err, val_(p, ['action']) || 'getExamFormStatus');
   }
 }
 
 function getExamFormStatusUnsafe_(p, session) {
-  if (!session) throw new Error('Please log in to view exam form status.');
+  if (!session) {
+    const error = new Error('The authentication session is missing or expired. Please sign in again.');
+    error.code = 'AUTH_REQUIRED';
+    throw error;
+  }
   const role = sessionRole_(session);
-  let sem = examFormSem_(val_(p, ['sem', 'semester']) ||
-    (role === 'STUDENT' ? val_(findStudentDetails_(session.enrollment || session.loginId || session.id, session.name), ['semester', 'sem']) : ''));
-  examFormEnsureRows_(sem);
-  if (role === 'STUDENT') {
-    const ownEnrollment = examFormIdentity_(session.enrollment || session.loginId || session.id);
-    const profile = findStudentDetails_(session.enrollment || session.loginId || session.id, session.name);
-    sem = examFormSem_(val_(profile, ['semester', 'sem']) || sem);
-    const records = examFormCurrentRows_(sem).filter(row => examFormIdentity_(row.EnrollmentNo) === ownEnrollment);
-    return { semester: sem, enabled: examFormConfig_()[sem] === true, records: records, stage: examFormStage_(records) };
+  const studentId = val_(session, ['enrollment', 'enrollmentno', 'enrollmentnumber',
+    'studentid', 'loginId', 'login_id', 'id', 'username']);
+  const requestedSem = val_(p, ['sem', 'semester']);
+  const studentProfile = role === 'STUDENT'
+    ? findStudentDetails_(studentId, val_(session, ['name', 'fullname', 'studentname'])) : null;
+  const profileSem = val_(studentProfile, ['semester', 'sem']);
+  const sessionSem = val_(session, ['semester', 'sem', 'semesterno']);
+  const sem = examFormSem_(requestedSem || sessionSem || profileSem);
+  const isStudent = role === 'STUDENT';
+  const isHodAdmin = isHodAdminSession_(session);
+  const mentorSemesters = role === 'FACULTY' ? mentorSemestersForSession_(session) : [];
+  const isMentor = role === 'FACULTY' && examFormCanMentor_(session, sem);
+  if (!isStudent && !isHodAdmin && role !== 'FACULTY') {
+    const error = new Error('You are not allowed to view exam form status.');
+    error.code = 'FORBIDDEN';
+    throw error;
   }
-  if (isHodAdminSession_(session)) {
-    const records = examFormCurrentRows_(sem);
-    return { semester: sem, enabled: examFormConfig_()[sem] === true, config: examFormConfig_(), records: records };
+  let subjects = examFormSubjects_(sem);
+  let students = examFormStudents_(sem);
+  let mentorEnrollments = null;
+  if (isStudent) {
+    const ownEnrollment = examFormIdentity_(studentId);
+    students = students.filter(student =>
+      examFormIdentity_(student.enrollment) === ownEnrollment
+    );
+  } else if (isMentor) {
+    mentorEnrollments = Object.create(null);
+    students = students.filter(student => {
+      if (!examFormMentorMatchesStudent_(session, student)) return false;
+      mentorEnrollments[examFormIdentity_(student.enrollment)] = true;
+      return true;
+    });
+  } else if (!isHodAdmin) {
+    subjects = subjects.filter(subject =>
+      examFormAssignmentForSession_(session, sem, subject.code, subjects)
+    );
   }
-  if (role !== 'FACULTY') throw new Error('You are not allowed to view exam form status.');
-  if (examFormCanMentor_(session, sem)) {
-    const records = examFormCurrentRows_(sem);
-    const assignedSubjectCodes = examFormSubjects_(sem).filter(subject =>
-      examFormAssignmentForSession_(session, sem, subject.code)
+  examFormEnsureRows_(sem, subjects, students);
+  if (isStudent || isMentor) examFormEnsureStandaloneRows_(sem, students);
+  const config = examFormConfig_();
+  const standaloneRequirements = isStudent || isMentor ? examFormStandaloneRows_(sem) : [];
+  const allRecords = examFormCurrentRows_(sem, subjects, students);
+  if (isStudent) {
+    const ownEnrollment = examFormIdentity_(studentId);
+    const requirements = standaloneRequirements.filter(row =>
+      examFormIdentity_(row.EnrollmentNo) === ownEnrollment
+    );
+    return { semester: sem, enabled: config[sem] === true, records: allRecords,
+      requirements: requirements, stage: examFormStage_(allRecords) };
+  }
+  if (isHodAdmin) {
+    if (role === 'HOD') {
+      return { semester: sem, enabled: config[sem] === true, config: config,
+        records: allRecords, students: students, requirements: [],
+        isMentor: false, mentorSemesters: [] };
+    }
+    const byEnrollment = Object.create(null);
+    allRecords.forEach(record => {
+      const key = examFormIdentity_(record.EnrollmentNo);
+      if (!byEnrollment[key]) byEnrollment[key] = [];
+      byEnrollment[key].push(record);
+    });
+    const records = [];
+    Object.keys(byEnrollment).forEach(key => {
+      const form = byEnrollment[key];
+      if (form.length && form.every(record => record.MentorLocked)) {
+        Array.prototype.push.apply(records, form);
+      }
+    });
+    return { semester: sem, enabled: config[sem] === true, config: config,
+      records: records, requirements: [], isMentor: false, mentorSemesters: [] };
+  }
+  if (isMentor) {
+    const records = allRecords;
+    const assignedSubjectCodes = subjects.filter(subject =>
+      examFormAssignmentForSession_(session, sem, subject.code, subjects)
     ).map(subject => subject.code);
-    return { semester: sem, enabled: examFormConfig_()[sem] === true,
-      assignedSubjectCodes: assignedSubjectCodes, records: records };
+    const requirements = standaloneRequirements.filter(requirement =>
+      mentorEnrollments[examFormIdentity_(requirement.EnrollmentNo)]
+    );
+    return { semester: sem, enabled: config[sem] === true,
+      assignedSubjectCodes: assignedSubjectCodes, records: records,
+      requirements: requirements, isMentor: true, mentorSemesters: mentorSemesters };
   }
-  const allowedCodes = examFormSubjects_(sem).filter(subject =>
-    examFormAssignmentForSession_(session, sem, subject.code)
-  ).map(subject => examFormIdentity_(subject.code));
-  if (!allowedCodes.length) throw new Error('You are not assigned to a subject in this semester.');
-  const records = examFormCurrentRows_(sem).filter(row =>
-    allowedCodes.indexOf(examFormIdentity_(row.SubjectCode)) >= 0
-  );
-  return { semester: sem, enabled: examFormConfig_()[sem] === true, records: records };
+  return { semester: sem, enabled: config[sem] === true, records: allRecords,
+    requirements: [], isMentor: false, mentorSemesters: mentorSemesters };
 }
 
 function changeExamForm_(action, p, session) {
   const sem = examFormSem_(val_(p, ['sem', 'semester']));
+  if (action === 'setExamFacultyStatus' && Object.prototype.hasOwnProperty.call(p, 'updates')) {
+    return changeExamFormFacultyStatusBatch_(sem, p.updates, session);
+  }
   if (action === 'setExamSemester') {
     requireHodAdmin_(session);
     const enabled = parseBool_(val_(p, ['enabled']));
@@ -1819,22 +3755,21 @@ function changeExamForm_(action, p, session) {
   lock.waitLock(10000);
   try {
     if (action === 'setExamFacultyStatus') {
-      if (!examFormAssignmentForSession_(session, sem, code)) {
-        throw new Error('You can only update your assigned subjects.');
-      }
       const record = studentRows.find(row => examFormIdentity_(row.SubjectCode) === examFormIdentity_(code));
       if (!record) throw new Error('This subject is not assigned for the selected student.');
-      if (record.MentorLocked || record.HodForwarded) throw new Error('This form is locked and can no longer be changed by faculty.');
       const field = String(val_(p, ['field']) || '').toLowerCase();
-      const value = parseBool_(val_(p, ['value']));
-      if (field === 'forward') {
-        record.FacultyForwarded = value;
-        if (value) record.FacultyBy = session.name || session.email || session.loginId || '';
-      } else if (['assignmentdone', 'quizdone', 'practicaldone'].indexOf(field) >= 0) {
-        record[field === 'assignmentdone' ? 'AssignmentDone' : field === 'quizdone' ? 'QuizDone' : 'PracticalDone'] = value;
-      } else throw new Error('Unknown faculty status field.');
+      examFormApplyFacultyStatus_(record, field, val_(p, ['value']), enrollment, sem, session);
+      if (field === 'practicaldone' && !examFormPracticalStorage_().statusHeader) {
+        examFormUpdatePracticalRequirement_(sem, enrollment, code, val_(p, ['value']));
+      }
     } else if (action === 'lockExamForm') {
       if (!examFormCanMentor_(session, sem)) throw new Error('Only this semester mentor may lock student forms.');
+      const student = examFormStudents_(sem).find(item =>
+        examFormIdentity_(item.enrollment) === examFormIdentity_(enrollment)
+      );
+      if (!student || !examFormMentorMatchesStudent_(session, student)) {
+        throw new Error('This student is not assigned to your mentor group.');
+      }
       if (!studentRows.length || !studentRows.every(row => row.FacultyForwarded)) {
         throw new Error('All subjects must be forwarded by faculty before mentor locking.');
       }
@@ -1864,16 +3799,1821 @@ function changeExamForm_(action, p, session) {
   return { success: true, status: 'success', message: 'Exam form status saved.' };
 }
 
+function examFormApplyFacultyStatus_(record, fieldValue, value, enrollment, sem, session) {
+  const field = String(fieldValue || '').toLowerCase();
+  const isHodAdmin = isHodAdminSession_(session);
+  const isMentor = examFormCanMentor_(session, sem);
+  const isAssignedFaculty = examFormAssignmentForSession_(session, sem, record.SubjectCode);
+  if (field === 'forward') {
+    if (!isAssignedFaculty) throw new Error('You can only forward your assigned subjects.');
+    if (record.MentorLocked || record.HodForwarded) throw new Error('This form is locked and can no longer be changed by faculty.');
+    record.FacultyForwarded = parseBool_(value);
+    if (record.FacultyForwarded) record.FacultyBy = session.name || session.email || session.loginId || '';
+    return;
+  }
+  const fieldNames = {
+    assignmentdone: 'AssignmentDone',
+    quizdone: 'QuizDone',
+    practicaldone: 'PracticalDone'
+  };
+  const fieldName = fieldNames[field];
+  if (!fieldName) throw new Error('Unknown faculty status field.');
+  if (fieldName === 'PracticalDone') {
+    const practicalStorage = examFormPracticalStorage_();
+    if (!practicalStorage.statusHeader &&
+        !(practicalStorage.requirementHeader && practicalStorage.requirementSubjectCode)) {
+      throw new Error('Practical status is not configured for this subject.');
+    }
+  } else if (examFormRequirementFields_(record).indexOf(fieldName) < 0) {
+    throw new Error('This requirement does not apply to the selected subject type.');
+  }
+  if (!isHodAdmin && !isMentor && !isAssignedFaculty) {
+    throw new Error('You are not allowed to update this subject requirements.');
+  }
+  if (!isHodAdmin && isMentor && !isAssignedFaculty) {
+    const student = examFormStudents_(sem).find(item =>
+      examFormIdentity_(item.enrollment) === examFormIdentity_(enrollment)
+    );
+    if (!student || !examFormMentorMatchesStudent_(session, student)) {
+      throw new Error('This student is not assigned to your mentor group.');
+    }
+  }
+  if (record.HodForwarded || (record.MentorLocked && !isHodAdmin && !isMentor)) {
+    throw new Error('This form is locked and can no longer be changed by this role.');
+  }
+  record[fieldName] = parseBool_(value);
+}
+
+function changeExamFormFacultyStatusBatch_(sem, updates, session) {
+  if (!Array.isArray(updates) || !updates.length) {
+    throw new Error('Select at least one exam form change to save.');
+  }
+  if (examFormConfig_()[sem] !== true) throw new Error('This semester is disabled by the HOD.');
+  const rowsByEnrollment = Object.create(null);
+  const statusChangesByRecord = Object.create(null);
+  const practicalRequirementUpdates = [];
+  const practicalStorage = examFormPracticalStorage_();
+  const statusFieldNames = {
+    assignmentdone: 'AssignmentDone',
+    quizdone: 'QuizDone',
+    practicaldone: 'PracticalDone',
+    forward: 'FacultyForwarded'
+  };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const rows = examFormCurrentRows_(sem);
+    updates.forEach(update => {
+      const enrollment = String(val_(update, ['enrollmentno', 'enrollment', 'enr']) || '').trim();
+      const code = String(val_(update, ['subjectcode', 'code']) || '').trim().toUpperCase();
+      if (!enrollment || !code) throw new Error('Each exam form change requires an enrollment and subject.');
+      const identity = examFormIdentity_(enrollment);
+      const studentRows = rows.filter(row =>
+        examFormIdentity_(row.EnrollmentNo) === identity
+      );
+      if (!studentRows.length) throw new Error('Student or semester subjects were not found.');
+      const record = studentRows.find(row =>
+        examFormIdentity_(row.SubjectCode) === examFormIdentity_(code)
+      );
+      if (!record) throw new Error('This subject is not assigned for the selected student.');
+      const changes = update && update.changes;
+      if (!changes || typeof changes !== 'object' || Array.isArray(changes)) {
+        throw new Error('Each exam form change must include a field update.');
+      }
+      const fields = Object.keys(changes);
+      if (!fields.length) throw new Error('Each exam form change must include a field update.');
+      fields.forEach(field => {
+        const actionField = String(field).toLowerCase();
+        examFormApplyFacultyStatus_(record, actionField, changes[field], enrollment, sem, session);
+        if (actionField === 'practicaldone' && !practicalStorage.statusHeader) {
+          practicalRequirementUpdates.push({
+            enrollment: enrollment,
+            subjectCode: code,
+            value: changes[field]
+          });
+        } else {
+          const recordKey = identity + '|' +
+            examFormIdentity_(examFormCanonicalSubjectCode_(record.SubjectCode));
+          const statusField = statusFieldNames[actionField];
+          if (!statusChangesByRecord[recordKey]) {
+            statusChangesByRecord[recordKey] = Object.create(null);
+          }
+          statusChangesByRecord[recordKey][statusField] = record[statusField];
+          if (actionField === 'forward' && record.FacultyForwarded) {
+            statusChangesByRecord[recordKey].FacultyBy = record.FacultyBy;
+          }
+        }
+      });
+      rowsByEnrollment[identity] = studentRows;
+    });
+    Object.keys(rowsByEnrollment).forEach(identity => {
+      const studentRows = rowsByEnrollment[identity];
+      const currentStage = examFormStage_(studentRows);
+      studentRows.forEach(record => {
+        const recordKey = identity + '|' +
+          examFormIdentity_(examFormCanonicalSubjectCode_(record.SubjectCode));
+        const statusChanges = statusChangesByRecord[recordKey];
+        const hasSheetRow = Number(record._rowIndex) > 1;
+        if (!hasSheetRow) {
+          if (statusChanges) {
+            record.CurrentStage = currentStage;
+            examFormSaveRecord_(record);
+          }
+          return;
+        }
+        let rowChanged = false;
+        if (record.CurrentStage !== currentStage) {
+          record.CurrentStage = currentStage;
+          rowChanged = examFormWriteStatusField_(record, 'CurrentStage', currentStage) || rowChanged;
+        }
+        if (!statusChanges) return;
+        Object.keys(statusChanges).forEach(field => {
+          if (!examFormWriteStatusField_(record, field, statusChanges[field])) {
+            throw new Error('The ' + field + ' column was not found on the exam status sheet.');
+          }
+          rowChanged = true;
+        });
+        if (examFormWriteStatusField_(
+          record, 'Timestamp', Utilities.formatDate(new Date(), 'Asia/Kolkata', 'M/d/yyyy HH:mm:ss')
+        )) rowChanged = true;
+        if (rowChanged) invalidateSheetCache_(SHEET_NAMES.EXAM_FORM_STATUS);
+      });
+    });
+    practicalRequirementUpdates.forEach(update =>
+      examFormUpdatePracticalRequirement_(
+        sem, update.enrollment, update.subjectCode, update.value
+      )
+    );
+  } finally {
+    lock.releaseLock();
+  }
+  return { success: true, status: 'success', message: 'Exam form changes saved.' };
+}
+
+function changeExamFormBulk_(action, p, session) {
+  const sem = examFormSem_(val_(p, ['sem', 'semester']));
+  const rawEnrollments = p && p.enrollments;
+  const enrollments = (Array.isArray(rawEnrollments) ? rawEnrollments :
+    String(rawEnrollments || '').split(/[,;|]/))
+    .map(value => String(value || '').trim())
+    .filter((value, index, list) => value && list.indexOf(value) === index);
+  if (!enrollments.length) throw new Error('Select at least one student form to forward.');
+  if (examFormConfig_()[sem] !== true) throw new Error('This semester is disabled by the HOD.');
+  const mentorAction = action === 'bulkLockExamForms';
+  if (mentorAction && !examFormCanMentor_(session, sem)) {
+    throw new Error('Only this semester mentor may forward student forms to the HOD.');
+  }
+  if (!mentorAction) requireHodAdmin_(session);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const records = examFormCurrentRows_(sem);
+    const students = examFormStudents_(sem);
+    const selected = enrollments.map(enrollment => {
+      const student = students.find(item =>
+        examFormIdentity_(item.enrollment) === examFormIdentity_(enrollment)
+      );
+      const studentRows = records.filter(record =>
+        examFormIdentity_(record.EnrollmentNo) === examFormIdentity_(enrollment)
+      );
+      if (!student || !studentRows.length) {
+        throw new Error('A selected student form was not found for this semester.');
+      }
+      if (mentorAction && !examFormMentorMatchesStudent_(session, student)) {
+        throw new Error('A selected student is not assigned to your mentor group.');
+      }
+      if (mentorAction && !studentRows.every(record => record.FacultyForwarded)) {
+        throw new Error('All subjects must be forwarded by faculty before forwarding to the HOD.');
+      }
+      if (!mentorAction && !studentRows.every(record => record.MentorLocked)) {
+        throw new Error('The mentor must forward every selected form before HOD approval.');
+      }
+      return studentRows;
+    });
+
+    const updatedBy = session.name || session.email || session.loginId || '';
+    selected.forEach(studentRows => {
+      studentRows.forEach(record => {
+        if (mentorAction) {
+          record.MentorLocked = true;
+          record.MentorBy = updatedBy;
+        } else {
+          record.HodForwarded = true;
+          record.HodBy = updatedBy;
+        }
+      });
+      const stage = examFormStage_(studentRows);
+      studentRows.forEach(record => {
+        record.CurrentStage = stage;
+        examFormSaveRecord_(record);
+      });
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return {
+    success: true,
+    status: 'success',
+    message: mentorAction ? 'Selected forms forwarded to the HOD.' : 'Selected forms approved and forwarded.'
+  };
+}
+
+function changeExamFormRequirement_(p, session) {
+  const sem = examFormSem_(val_(p, ['sem', 'semester']));
+  const enrollment = String(val_(p, ['enrollmentno', 'enrollment', 'enr']) || '').trim();
+  const requirementType = examFormIdentity_(val_(p, ['requirementtype', 'requirement']));
+  const definition = examFormStandaloneRequirements_(sem).find(item =>
+    examFormIdentity_(item.type) === requirementType
+  );
+  if (!definition) throw new Error('This standalone requirement is not available for the selected semester.');
+  if (!enrollment) throw new Error('A student enrollment number is required.');
+  if (examFormConfig_()[sem] !== true) throw new Error('This semester is disabled by the HOD.');
+  const student = examFormStudents_(sem).find(item =>
+    examFormIdentity_(item.enrollment) === examFormIdentity_(enrollment)
+  );
+  if (!student) throw new Error('The student was not found for the selected semester.');
+
+  if (!examFormCanMentor_(session, sem) || !examFormMentorMatchesStudent_(session, student)) {
+    throw new Error('Only the assigned semester mentor may update this requirement.');
+  }
+  const studentRows = examFormCurrentRows_(sem).filter(record =>
+    examFormIdentity_(record.EnrollmentNo) === examFormIdentity_(student.enrollment)
+  );
+  if (studentRows.some(record => record.HodForwarded)) {
+    throw new Error('This form has already been forwarded by the HOD and can no longer be changed.');
+  }
+
+  examFormEnsureStandaloneRows_(sem);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const requirementHeaders = examFormSheetHeaders_(
+      SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_
+    );
+    const matchesRequirement = row =>
+      normSemester_(val_(row, ['semester'])) === sem &&
+      examFormIdentity_(val_(row, ['enrollmentno', 'enrollment'])) ===
+        examFormIdentity_(student.enrollment) &&
+      examFormIdentity_(val_(row, ['requirementtype'])) === examFormIdentity_(definition.type);
+    const existing = readRows_(
+      SHEET_NAMES.EXAM_FORM_REQUIREMENTS, requirementHeaders
+    ).find(matchesRequirement);
+    upsertRow_(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, requirementHeaders, Object.assign({}, existing || {}, {
+      Timestamp: Utilities.formatDate(new Date(), 'Asia/Kolkata', 'M/d/yyyy HH:mm:ss'),
+      Semester: sem,
+      EnrollmentNo: student.enrollment,
+      StudentName: student.name,
+      RequirementType: definition.type,
+      RequirementLabel: definition.label,
+      Completed: parseBool_(val_(p, ['value', 'completed'])),
+      UpdatedBy: session.name || session.email || session.loginId || ''
+    }), matchesRequirement);
+  } finally {
+    lock.releaseLock();
+  }
+  return { success: true, status: 'success', message: 'Standalone requirement status saved.' };
+}
+
+function facultyPerformanceReadSheet_(sheetName) {
+  const sheet = findExistingSheet_(sheetName);
+  if (!sheet) return null;
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  if (lastRow < 1 || lastColumn < 1) {
+    return { sheet: sheet, headers: [], rows: [], formulas: [] };
+  }
+  const range = sheet.getRange(1, 1, lastRow, lastColumn);
+  const values = range.getDisplayValues();
+  const formulas = range.getFormulas();
+  const headers = values[0].map(value => String(value === null || value === undefined ? '' : value).trim());
+  const rows = [];
+  for (let rowIndex = 1; rowIndex < values.length; rowIndex++) {
+    const valuesForRow = values[rowIndex];
+    if (!valuesForRow.some(value => value !== '' && value !== null && String(value).trim() !== '')) continue;
+    const record = {};
+    headers.forEach((header, columnIndex) => {
+      if (header) record[header] = valuesForRow[columnIndex];
+    });
+    rows.push({ rowIndex: rowIndex + 1, values: valuesForRow, record: record });
+  }
+  return { sheet: sheet, headers: headers, rows: rows, formulas: formulas };
+}
+
+function facultyPerformanceColumnIndex_(headers, names) {
+  const wanted = names.map(headerKey_);
+  for (let columnIndex = 0; columnIndex < headers.length; columnIndex++) {
+    if (wanted.indexOf(headerKey_(headers[columnIndex])) >= 0) return columnIndex;
+  }
+  return -1;
+}
+
+function facultyPerformanceValidateHeaders_(headers) {
+  const seen = Object.create(null);
+  headers.forEach(header => {
+    const key = headerKey_(header);
+    if (!key) return;
+    if (seen[key]) throw new Error('Student_Performance has duplicate column headers: ' + header);
+    seen[key] = true;
+  });
+  const enrollment = facultyPerformanceColumnIndex_(headers, [
+    'Enrollment', 'Enrollment No', 'EnrollmentNo', 'Enrollment Number', 'Enroll',
+    'Roll No', 'Roll Number', 'Student ID', 'Student Number', 'Login ID', 'ID'
+  ]);
+  const subjectCode = facultyPerformanceColumnIndex_(headers, [
+    'Subject Code', 'Subject_Code', 'Sub Code', 'Sub_Code', 'Code'
+  ]);
+  if (enrollment < 0 || subjectCode < 0) {
+    throw new Error('Student_Performance must contain Enrollment and Subject Code columns.');
+  }
+  return {
+    enrollment: enrollment,
+    subjectCode: subjectCode,
+    studentName: facultyPerformanceColumnIndex_(headers, [
+      'Student Name', 'Student_Name', 'Full Name', 'FullName', 'Name'
+    ]),
+    semester: facultyPerformanceColumnIndex_(headers, ['Semester', 'Sem']),
+    subjectName: facultyPerformanceColumnIndex_(headers, [
+      'Subject Name', 'Subject_Name', 'Sub Name', 'Sub_Name'
+    ])
+  };
+}
+
+function facultyPerformanceEditableColumns_(table, indexes) {
+  const readOnlyHeaders = [
+    'enrollment', 'enrollmentno', 'enrollmentnumber', 'enroll', 'rollno',
+    'rollnumber', 'studentid', 'studentnumber', 'loginid', 'id', 'studentname',
+    'fullname', 'name', 'semester', 'sem', 'subjectcode', 'subcode', 'code',
+    'subjectname', 'subname', 'subject', 'facultyemail', 'facultyname',
+    'teacheremail', 'teachername', 'facultyid', 'teacherid', 'timestamp',
+    'createdat', 'createdby', 'updatedat', 'updatedby', 'branch', 'department',
+    'email', 'phone', 'batch', 'year'
+  ];
+  const identityIndexes = [
+    indexes.enrollment, indexes.subjectCode, indexes.studentName,
+    indexes.semester, indexes.subjectName
+  ];
+  return table.headers.filter((header, columnIndex) => {
+    const key = headerKey_(header);
+    if (!key || identityIndexes.indexOf(columnIndex) >= 0 || readOnlyHeaders.indexOf(key) >= 0) return false;
+    return !table.formulas.some(row => row && row[columnIndex]);
+  });
+}
+
+function facultyPerformanceAssignmentRows_() {
+  const table = facultyPerformanceReadSheet_(SHEET_NAMES.ASSIGN_SUBJECTS);
+  if (!table) return [];
+  return table.rows.map(entry => {
+    const record = entry.record;
+    const combinedFaculty = val_(record, [
+      'facultyemailname', 'facultynamemail', 'facultynameemail',
+      'teacheremailname', 'teachernamemail', 'faculty'
+    ]);
+    const combinedEmail = String(combinedFaculty).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    const facultyEmail = val_(record, [
+      'facultyemail', 'teacheremail', 'instructoremail', 'email'
+    ]) || (combinedEmail ? combinedEmail[0] : '');
+    const facultyName = val_(record, [
+      'facultyname', 'teachername', 'instructorname', 'instructor',
+      'teacher', 'assignedfaculty'
+    ]) || (combinedEmail
+      ? String(combinedFaculty).replace(combinedEmail[0], '').trim()
+      : combinedFaculty);
+    return {
+      subjectCode: val_(record, ['subjectcode', 'subcode', 'code', 'coursecode']),
+      subjectName: val_(record, ['subjectname', 'subname', 'name', 'title', 'course']),
+      semester: val_(record, ['semester', 'sem']),
+      facultyEmail: facultyEmail,
+      facultyName: facultyName,
+      facultyId: val_(record, ['facultyid', 'loginid', 'teacherid', 'employeeid', 'userid'])
+    };
+  }).filter(subject => subject.subjectCode);
+}
+
+function facultyPerformanceIdentityMatches_(value, identities) {
+  const text = String(value || '').trim();
+  if (!text) return false;
+  const tokens = [text].concat(text.split(/[,;|]/));
+  const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  if (email) tokens.push(email[0], text.replace(email[0], ''));
+  return tokens.some(token => {
+    const normalized = normIdentity_(token);
+    return normalized && identities.indexOf(normalized) >= 0;
+  });
+}
+
+function facultyPerformanceContext_(session, payload) {
+  const role = sessionRole_(session);
+  if (!session || ['FACULTY', 'HOD', 'ADMIN'].indexOf(role) < 0) {
+    throw new Error('Only Faculty, HOD, or Admin can access student performance entry.');
+  }
+  const sessionEmail = val_(session, ['email', 'mail', 'facultyemail']);
+  const resolvedEmail = sessionEmail || (role === 'FACULTY' ? getFacultyEmailForUser_(session) : '');
+  const requestedEmail = val_(payload, ['facultyemail', 'email']);
+  if (role === 'FACULTY' && requestedEmail && resolvedEmail &&
+      normIdentity_(requestedEmail) !== normIdentity_(resolvedEmail)) {
+    throw new Error('The requested faculty email does not match the logged-in account.');
+  }
+  const identities = [
+    resolvedEmail,
+    val_(session, ['name', 'fullname']),
+    val_(session, ['loginid', 'id', 'username', 'user'])
+  ].map(normIdentity_).filter(Boolean);
+  return { role: role, identities: identities };
+}
+
+function facultyPerformanceSubjects_(context) {
+  const assignments = facultyPerformanceAssignmentRows_();
+  let subjects;
+  if (context.role === 'FACULTY') {
+    subjects = assignments.filter(subject =>
+      facultyPerformanceIdentityMatches_(subject.facultyEmail, context.identities) ||
+      facultyPerformanceIdentityMatches_(subject.facultyName, context.identities) ||
+      facultyPerformanceIdentityMatches_(subject.facultyId, context.identities)
+    );
+  } else {
+    const subjectTable = facultyPerformanceReadSheet_(SHEET_NAMES.SUBJECTS);
+    const allSubjects = subjectTable
+      ? subjectTable.rows.map(entry => formatSubject_(entry.record))
+      : [];
+    subjects = allSubjects.map(subject => ({
+      subjectCode: subject.subjectCode || subject.code,
+      subjectName: subject.subjectName || subject.name,
+      semester: subject.semester || subject.sem,
+      facultyEmail: subject.facultyEmail || '',
+      facultyName: subject.facultyName || '',
+      facultyId: subject.facultyId || ''
+    })).concat(assignments);
+  }
+  const unique = [];
+  subjects.forEach(subject => {
+    const code = String(subject.subjectCode || '').trim();
+    if (!code) return;
+    const semester = String(subject.semester || '').trim();
+    const key = normIdentity_(code) + '|' + normSemester_(semester);
+    if (unique.some(item => item.key === key)) return;
+    unique.push({
+      key: key,
+      subjectCode: code,
+      subjectName: String(subject.subjectName || code).trim(),
+      semester: semester,
+      facultyEmail: subject.facultyEmail || '',
+      facultyName: subject.facultyName || ''
+    });
+  });
+  return unique.map(subject => {
+    delete subject.key;
+    return subject;
+  });
+}
+
+function facultyPerformanceAuthorizedSubject_(subjects, code, semester) {
+  const codeKey = normIdentity_(code);
+  const semesterKey = normSemester_(semester);
+  return subjects.find(subject =>
+    normIdentity_(subject.subjectCode) === codeKey &&
+    (!semesterKey || semesterKey === 'all' || !subject.semester ||
+      normSemester_(subject.semester) === 'all' || normSemester_(subject.semester) === semesterKey)
+  ) || null;
+}
+
+function facultyPerformanceStudentRoster_(semester) {
+  const semesterKey = normSemester_(semester);
+  const roster = Object.create(null);
+  getUsersAll_().forEach(record => {
+    const enrollment = val_(record, [
+      'enrollment', 'enrollmentno', 'enrollmentnumber', 'enroll', 'rollno',
+      'rollnumber', 'studentid', 'studentnumber'
+    ]);
+    const name = val_(record, ['studentname', 'name', 'fullname', 'full_name']);
+    if (!enrollment || !name) return;
+    const role = val_(record, ['role', 'userrole', 'type']);
+    if (role && normalizePortalRole_(role) !== 'STUDENT') return;
+    const studentSemester = val_(record, ['semester', 'sem', 'currentsem', 'currentsemester']);
+    if (semesterKey && semesterKey !== 'all' &&
+        (!studentSemester || normSemester_(studentSemester) !== semesterKey)) return;
+    const key = normIdentity_(enrollment);
+    if (!roster[key]) {
+      roster[key] = { enrollment: enrollment, studentName: name, semester: studentSemester };
+    } else {
+      if (!roster[key].studentName && name) roster[key].studentName = name;
+      if (!roster[key].semester && studentSemester) roster[key].semester = studentSemester;
+    }
+  });
+  return Object.keys(roster).map(key => roster[key]).sort((left, right) =>
+    String(left.studentName).localeCompare(String(right.studentName)));
+}
+
+function facultyPerformanceOutputRow_(headers, values, indexes) {
+  const row = {};
+  headers.forEach((header, columnIndex) => {
+    if (header) row[header] = values[columnIndex] === null || values[columnIndex] === undefined
+      ? '' : values[columnIndex];
+  });
+  row.enrollment = values[indexes.enrollment] || '';
+  row.subjectCode = values[indexes.subjectCode] || '';
+  row.studentName = indexes.studentName >= 0 ? values[indexes.studentName] || '' : '';
+  row.semester = indexes.semester >= 0 ? values[indexes.semester] || '' : '';
+  row.subjectName = indexes.subjectName >= 0 ? values[indexes.subjectName] || '' : '';
+  return row;
+}
+
+function getFacultyPerformanceSheet_(payload, session) {
+  const context = facultyPerformanceContext_(session, payload || {});
+  const subjects = facultyPerformanceSubjects_(context);
+  const subjectCode = val_(payload, ['subjectcode', 'code']);
+  if (!subjectCode) {
+    return { success: true, status: 'success', subjects: subjects, headers: [], editableColumns: [], rows: [] };
+  }
+  const semester = val_(payload, ['semester', 'sem']);
+  const subject = facultyPerformanceAuthorizedSubject_(subjects, subjectCode, semester);
+  if (!subject) throw new Error('You are not assigned to the requested subject and semester.');
+
+  const table = facultyPerformanceReadSheet_(SHEET_NAMES.STUDENT_PERFORMANCE);
+  if (!table || !table.headers.length) throw new Error('Student_Performance sheet or header row was not found.');
+  const indexes = facultyPerformanceValidateHeaders_(table.headers);
+  const rows = [];
+  const existingEnrollments = Object.create(null);
+  const requestedSemester = normSemester_(semester || subject.semester);
+  const roster = facultyPerformanceStudentRoster_(semester || subject.semester);
+  const rosterByEnrollment = Object.create(null);
+  roster.forEach(student => { rosterByEnrollment[normIdentity_(student.enrollment)] = student; });
+  table.rows.forEach(entry => {
+    const rowCode = normIdentity_(entry.values[indexes.subjectCode]);
+    const rowSemester = indexes.semester >= 0 ? entry.values[indexes.semester] : '';
+    if (rowCode !== normIdentity_(subject.subjectCode) ||
+        (requestedSemester && requestedSemester !== 'all' && rowSemester &&
+          normSemester_(rowSemester) !== requestedSemester)) return;
+    const row = facultyPerformanceOutputRow_(table.headers, entry.values, indexes);
+    const enrollmentKey = normIdentity_(row.enrollment);
+    if (!enrollmentKey) return;
+    const rosterStudent = rosterByEnrollment[enrollmentKey];
+    if (!row.studentName && rosterStudent) {
+      row.studentName = rosterStudent.studentName;
+      if (indexes.studentName >= 0) row[table.headers[indexes.studentName]] = rosterStudent.studentName;
+    }
+    existingEnrollments[enrollmentKey] = true;
+    rows.push(row);
+  });
+
+  roster.forEach(student => {
+    const enrollmentKey = normIdentity_(student.enrollment);
+    if (existingEnrollments[enrollmentKey]) return;
+    const values = table.headers.map(() => '');
+    values[indexes.enrollment] = student.enrollment;
+    values[indexes.subjectCode] = subject.subjectCode;
+    if (indexes.studentName >= 0) values[indexes.studentName] = student.studentName;
+    if (indexes.semester >= 0) values[indexes.semester] = student.semester || semester || subject.semester;
+    if (indexes.subjectName >= 0) values[indexes.subjectName] = subject.subjectName;
+    rows.push(facultyPerformanceOutputRow_(table.headers, values, indexes));
+  });
+
+  return {
+    success: true,
+    status: 'success',
+    subjects: subjects,
+    subject: subject,
+    headers: table.headers,
+    editableColumns: facultyPerformanceEditableColumns_(table, indexes),
+    rows: rows
+  };
+}
+
+function saveFacultyPerformanceSheet_(payload, session) {
+  payload = payload && typeof payload === 'object' ? payload : {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const context = facultyPerformanceContext_(session, payload);
+    const subjects = facultyPerformanceSubjects_(context);
+    const subjectCode = val_(payload, ['subjectcode', 'code']);
+    if (!subjectCode) throw new Error('Select an assigned subject.');
+    const semester = val_(payload, ['semester', 'sem']);
+    const subject = facultyPerformanceAuthorizedSubject_(subjects, subjectCode, semester);
+    if (!subject) throw new Error('You are not assigned to the requested subject and semester.');
+
+    const table = facultyPerformanceReadSheet_(SHEET_NAMES.STUDENT_PERFORMANCE);
+    if (!table || !table.headers.length) throw new Error('Student_Performance sheet or header row was not found.');
+    const indexes = facultyPerformanceValidateHeaders_(table.headers);
+    const editableColumns = facultyPerformanceEditableColumns_(table, indexes);
+    const rows = payload.rows;
+    if (!Array.isArray(rows)) throw new Error('Performance rows must be provided as an array.');
+    const seen = Object.create(null);
+    const prepared = rows.map(row => {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        throw new Error('Each performance row must be an object.');
+      }
+      const enrollment = val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'rollno']);
+      const rowSubjectCode = val_(row, ['subjectcode', 'code']) || subject.subjectCode;
+      if (!enrollment) throw new Error('Enrollment No. is required for each performance row.');
+      if (normIdentity_(rowSubjectCode) !== normIdentity_(subject.subjectCode)) {
+        throw new Error('A submitted row does not match the selected subject.');
+      }
+      const identity = normIdentity_(enrollment) + '|' + normIdentity_(subject.subjectCode);
+      if (seen[identity]) throw new Error('Duplicate Enrollment and Subject Code rows were submitted.');
+      seen[identity] = true;
+      const rawValues = row.values;
+      if (!rawValues || typeof rawValues !== 'object' || Array.isArray(rawValues)) {
+        throw new Error('Edited performance values are required for each submitted row.');
+      }
+      const edits = [];
+      Object.keys(rawValues).forEach(header => {
+        const columnIndex = facultyPerformanceColumnIndex_(table.headers, [header]);
+        if (columnIndex < 0 || editableColumns.indexOf(table.headers[columnIndex]) < 0) {
+          throw new Error('The column "' + header + '" is not editable.');
+        }
+        const value = rawValues[header] === null || rawValues[header] === undefined
+          ? '' : rawValues[header];
+        if (typeof value === 'string' && /^\s*=/.test(value)) {
+          throw new Error('Formula values are not allowed in performance fields.');
+        }
+        edits.push({ columnIndex: columnIndex, value: value });
+      });
+      if (!edits.length) throw new Error('At least one edited performance field is required.');
+      return {
+        enrollment: enrollment,
+        studentName: val_(row, ['studentname', 'name']),
+        semester: val_(row, ['semester', 'sem']) || semester || subject.semester,
+        edits: edits
+      };
+    });
+
+    const operations = prepared.map(row => {
+      const matchingRows = table.rows.filter(entry =>
+        normIdentity_(entry.values[indexes.enrollment]) === normIdentity_(row.enrollment) &&
+        normIdentity_(entry.values[indexes.subjectCode]) === normIdentity_(subject.subjectCode)
+      );
+      if (matchingRows.length > 1) {
+        throw new Error('Multiple Student_Performance rows match Enrollment ' + row.enrollment +
+          ' and Subject Code ' + subject.subjectCode + '. Resolve the duplicate rows before saving.');
+      }
+      return { row: row, matching: matchingRows[0] || null };
+    });
+
+    let updatedRows = 0;
+    let insertedRows = 0;
+    operations.forEach(operation => {
+      const row = operation.row;
+      if (operation.matching) {
+        row.edits.forEach(edit => {
+          table.sheet.getRange(operation.matching.rowIndex, edit.columnIndex + 1).setValue(edit.value);
+        });
+        updatedRows++;
+        return;
+      }
+
+      const newValues = table.headers.map(() => '');
+      newValues[indexes.enrollment] = row.enrollment;
+      newValues[indexes.subjectCode] = subject.subjectCode;
+      if (indexes.studentName >= 0) newValues[indexes.studentName] = row.studentName;
+      if (indexes.semester >= 0) newValues[indexes.semester] = row.semester;
+      if (indexes.subjectName >= 0) newValues[indexes.subjectName] = subject.subjectName;
+      row.edits.forEach(edit => { newValues[edit.columnIndex] = edit.value; });
+      const previousRow = table.sheet.getLastRow();
+      table.sheet.appendRow(newValues);
+      const newRow = table.sheet.getLastRow();
+      if (previousRow >= 2 && typeof table.sheet.getRange(previousRow, 1, 1, table.headers.length).copyFormatToRange === 'function') {
+        table.sheet.getRange(previousRow, 1, 1, table.headers.length)
+          .copyFormatToRange(table.sheet, 1, table.headers.length, newRow, newRow);
+      }
+      insertedRows++;
+    });
+
+    if (prepared.length) invalidateSheetCache_(SHEET_NAMES.STUDENT_PERFORMANCE);
+    return {
+      success: true,
+      status: 'success',
+      updatedRows: updatedRows,
+      insertedRows: insertedRows,
+      savedRows: updatedRows + insertedRows
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function internshipProjectIsRecord_(row) {
+  const code = val_(row, ['subjectcode', 'subcode', 'coursecode', 'code']).toUpperCase().replace(/\s+/g, '');
+  const rawText = [
+    val_(row, ['type', 'category', 'requirementtype', 'subjecttype']),
+    val_(row, ['subjectname', 'coursename', 'projecttitle', 'title', 'requirementlabel', 'name'])
+  ].join(' ').toLowerCase().replace(/\s+/g, ' ').trim();
+  const text = rawText.replace(/[_-]+/g, ' ');
+  return Boolean(internshipProjectKind_(row)) || /^(AD-?607|AD-?706)$/.test(code) ||
+    /\binternship\b|\bindustrial training\b|\btraining\b|\bmajor project\b|\bminor project\b|\bproject\s*(?:i\b|ii\b)/i.test(text) ||
+    /\bproject\s*-/i.test(rawText);
+}
+
+function internshipProjectTypeSlot_(value) {
+  const type = String(value === undefined || value === null ? '' : value)
+    .trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+  if (type === 'internship') return 'Internship';
+  if (/^(?:minor |major )?project$/.test(type)) return 'Project';
+  return '';
+}
+
+function internshipProjectKind_(row) {
+  const code = val_(row, ['subjectcode', 'subcode', 'coursecode', 'code']).toUpperCase().replace(/\s+/g, '');
+  const declaredType = internshipProjectTypeSlot_(
+    val_(row, ['type', 'category', 'requirementtype', 'subjecttype'])
+  );
+  if (declaredType) return declaredType;
+  const text = [
+    val_(row, ['type', 'category', 'requirementtype', 'subjecttype']),
+    val_(row, ['subjectname', 'coursename', 'projecttitle', 'title', 'requirementlabel', 'name'])
+  ].join(' ').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^AD-?607$/.test(code) || /\binternship\b|\bindustrial training\b|\btraining\b/.test(text)) {
+    return 'Internship';
+  }
+  if (/^AD-?706$/.test(code) || /\bproject\b|\bmajor project\b|\bminor project\b/.test(text)) {
+    return 'Project';
+  }
+  return '';
+}
+
+function internshipProjectEnrollment_(row) {
+  return val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'studentid', 'studentnumber', 'rollno']);
+}
+
+function internshipProjectKey_(row) {
+  const semester = normalizeSem(val_(row, ['semester', 'sem']));
+  const enrollment = normIdentity_(internshipProjectEnrollment_(row));
+  const code = normIdentity_(val_(row, ['subjectcode', 'subcode', 'coursecode', 'code']));
+  const type = normIdentity_(internshipProjectKind_(row) ||
+    val_(row, ['type', 'category', 'requirementtype', 'subjecttype']));
+  const title = normIdentity_(val_(row, ['subjectname', 'coursename', 'title', 'requirementlabel', 'name']));
+  if (enrollment && type) return [type, enrollment].join('|');
+  return [semester, enrollment, code || (type + ':' + title)].join('|');
+}
+
+function mentorInternshipProjectStudent_(session) {
+  const requestedId = val_(session, ['loginid', 'login_id', 'enrollment', 'enrollmentno', 'studentid', 'id', 'email']);
+  const target = normIdentity_(requestedId);
+  if (!target) throw new Error('Student identity is not available for this session.');
+  const sheets = [SHEET_NAMES.STUDENTS_DB, SHEET_NAMES.STUDENT_PROFILE, SHEET_NAMES.USERS];
+  for (let i = 0; i < sheets.length; i++) {
+    const sheet = findExistingSheet_(sheets[i]);
+    if (!sheet) continue;
+    const rows = readRows_(sheet.getName());
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j];
+      const ids = [
+        val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'rollno', 'studentid']),
+        val_(row, ['loginid', 'login_id', 'id', 'username', 'user', 'email'])
+      ].map(normIdentity_).filter(Boolean);
+      if (ids.indexOf(target) < 0) continue;
+      return {
+        enrollment: val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'rollno']) || requestedId,
+        name: val_(row, ['studentname', 'name', 'fullname']),
+        semester: normalizeSem(val_(row, ['semester', 'sem'])),
+        source: row
+      };
+    }
+  }
+  throw new Error('Student profile was not found for this session.');
+}
+
+function mentorInternshipProjectSemesters_(session) {
+  const semesters = mentorSemestersForSession_(session).map(normalizeSem).filter(Boolean);
+  const rawRole = val_(session, ['role', 'userrole', 'designation', 'type']);
+  if (/\bmentor\b/i.test(rawRole) || parseBool_(val_(session, ['ismentor', 'mentor']))) {
+    const declared = val_(session, ['mentorsemesters', 'assignedsemesters', 'semesters', 'semester', 'sem'])
+      .split(/[,;|]/).map(normalizeSem).filter(Boolean);
+    declared.forEach(semester => {
+      if (semesters.indexOf(semester) < 0) semesters.push(semester);
+    });
+  }
+  return semesters;
+}
+
+function mentorInternshipProjectStaffRole_(value) {
+  const role = String(value || '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim();
+  if (!role || /\bSTUDENT\b|\bTRAINEE\b/.test(role)) return '';
+  if (/\bMENTOR\b/.test(role)) return 'MENTOR';
+  if (/\bHOD\b|\bHEAD OF DEPARTMENT\b/.test(role)) return 'HOD';
+  if (/\bADMIN(?:ISTRATOR)?\b/.test(role)) return 'ADMIN';
+  if (/\bFACULTY\b/.test(role)) return 'FACULTY';
+  return '';
+}
+
+function mentorInternshipProjectStudentIdentities_() {
+  const identities = {};
+  const addStudent = row => {
+    [
+      val_(row, ['name', 'fullname', 'studentname']),
+      val_(row, ['email', 'mail', 'studentemail']),
+      val_(row, ['loginid', 'login_id', 'username', 'user']),
+      val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'rollno', 'studentid', 'studentnumber'])
+    ].map(normIdentity_).filter(Boolean).forEach(value => { identities[value] = true; });
+  };
+  readRows_(SHEET_NAMES.STUDENTS_DB).forEach(addStudent);
+  readRows_(SHEET_NAMES.STUDENT_PROFILE).forEach(addStudent);
+  readRows_(SHEET_NAMES.USERS).forEach(row => {
+    if (/^STUDENT$/i.test(val_(row, ['role', 'userrole', 'accountrole', 'usertype']))) addStudent(row);
+  });
+  return identities;
+}
+
+function mentorInternshipProjectFaculty_() {
+  const students = mentorInternshipProjectStudentIdentities_();
+  const candidates = [];
+  const addStaff = (row, fallbackRole) => {
+    const rawRole = val_(row, ['role', 'userrole', 'accountrole', 'usertype', 'designation', 'type']) || fallbackRole;
+    const role = mentorInternshipProjectStaffRole_(rawRole);
+    if (!role) return;
+    const name = val_(row, ['name', 'fullname', 'facultyname', 'mentorname', 'teachername', 'instructor']);
+    const email = val_(row, ['email', 'mail', 'facultyemail', 'mentoremail', 'teacheremail']).toLowerCase();
+    const loginId = val_(row, ['loginid', 'login_id', 'id', 'username', 'facultyid', 'employeeid']);
+    const enrollment = val_(row, ['enrollment', 'enrollmentno', 'enrollmentnumber', 'rollno',
+      'studentid', 'studentnumber']);
+    const identities = [name, email, loginId, enrollment].map(normIdentity_).filter(Boolean);
+    if (!identities.length || identities.some(value => students[value])) return;
+    if ([loginId, enrollment].some(value => /^0131[A-Z0-9]{6,}$/i.test(String(value || '').trim()))) return;
+    candidates.push({
+      name: name || email || loginId,
+      email: email,
+      loginId: loginId,
+      role: role
+    });
+  };
+
+  readRows_(SHEET_NAMES.USERS).forEach(row => addStaff(row, ''));
+  readRows_(SHEET_NAMES.MENTORS).forEach(row => addStaff(row, 'MENTOR'));
+  readRows_(SHEET_NAMES.HOD).forEach(row => addStaff(row, 'HOD'));
+  facultyPerformanceAssignmentRows_().forEach(row => {
+    if (row.subjectCode && (row.facultyName || row.facultyEmail || row.facultyId)) {
+      addStaff({
+        name: row.facultyName,
+        email: row.facultyEmail,
+        loginId: row.facultyId
+      }, 'FACULTY');
+    }
+  });
+
+  const unique = [];
+  candidates.forEach(candidate => {
+    const nameKey = normIdentity_(candidate.name);
+    const emailKey = normIdentity_(candidate.email);
+    const existing = unique.find(person =>
+      (emailKey && normIdentity_(person.email) === emailKey) ||
+      (nameKey && normIdentity_(person.name) === nameKey)
+    );
+    if (!existing) {
+      unique.push(candidate);
+      return;
+    }
+    if (!existing.email && candidate.email) existing.email = candidate.email;
+    if (!existing.loginId && candidate.loginId) existing.loginId = candidate.loginId;
+  });
+  unique.sort((left, right) => {
+    const a = String(left.name || '').toLowerCase();
+    const b = String(right.name || '').toLowerCase();
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
+  return unique;
+}
+
+function mentorInternshipProjectGuideMatches_(row, identities, kind) {
+  const prefix = kind === 'internship' ? 'internshipguide' : 'projectguide';
+  const rowKind = internshipProjectKind_(row);
+  const values = [
+    val_(row, [prefix, prefix + 'name']),
+    val_(row, [prefix + 'email']),
+    val_(row, [prefix + 'loginid', prefix + 'id']),
+    rowKind === (kind === 'internship' ? 'Internship' : 'Project')
+      ? val_(row, ['guidename', 'guide']) : '',
+    rowKind === (kind === 'internship' ? 'Internship' : 'Project')
+      ? val_(row, ['guideemail']) : ''
+  ].map(normIdentity_).filter(Boolean);
+  return values.some(value => identities.indexOf(value) >= 0);
+}
+
+function internshipProjectSortRank_(row) {
+  const kind = internshipProjectKind_(row);
+  const groupId = val_(row, ['groupid']);
+  if (kind === 'Project' && groupId) return 0;
+  if (kind === 'Project') return 1;
+  if (kind === 'Internship') return 2;
+  return 3;
+}
+
+function internshipProjectCompareRows_(left, right) {
+  const rank = internshipProjectSortRank_(left) - internshipProjectSortRank_(right);
+  if (rank) return rank;
+  if (internshipProjectSortRank_(left) === 0) {
+    const groupCompare = val_(left, ['groupid']).localeCompare(val_(right, ['groupid']), undefined,
+      { numeric: true, sensitivity: 'base' });
+    if (groupCompare) return groupCompare;
+    const semesterCompare = normalizeSem(val_(left, ['semester', 'sem'])).localeCompare(
+      normalizeSem(val_(right, ['semester', 'sem'])), undefined, { numeric: true }
+    );
+    if (semesterCompare) return semesterCompare;
+    const leftLeader = normIdentity_(val_(left, ['groupleader'])) ===
+      normIdentity_(internshipProjectEnrollment_(left));
+    const rightLeader = normIdentity_(val_(right, ['groupleader'])) ===
+      normIdentity_(internshipProjectEnrollment_(right));
+    if (leftLeader !== rightLeader) return leftLeader ? -1 : 1;
+  }
+  return val_(left, ['enrollment', 'enrollmentno']).localeCompare(
+    val_(right, ['enrollment', 'enrollmentno']), undefined, { numeric: true, sensitivity: 'base' }
+  );
+}
+
+function getMentorInternshipProjectSheet_(payload, session) {
+  const role = sessionRole_(session);
+  if (!/^(STUDENT|FACULTY|HOD|ADMIN)$/.test(role)) {
+    throw new Error('You are not authorized to view internship and project records.');
+  }
+
+  const requestedSemester = val_(payload, ['semester', 'sem']) ? normalizeSem(val_(payload, ['semester', 'sem'])) : '';
+  if (requestedSemester && requestedSemester !== 'all' && !/^[1-8]$/.test(requestedSemester)) {
+    throw new Error('Select a valid semester.');
+  }
+
+  let student = null;
+  let mentorSemesters = [];
+  if (role === 'STUDENT') {
+    student = mentorInternshipProjectStudent_(session);
+    if (!student.semester || !/^[1-8]$/.test(student.semester)) {
+      throw new Error('Student semester is not available for this session.');
+    }
+    if (requestedSemester && requestedSemester !== 'all' && requestedSemester !== student.semester) {
+      throw new Error('Students can only view their own semester.');
+    }
+  } else if (role === 'FACULTY') {
+    mentorSemesters = mentorInternshipProjectSemesters_(session);
+  }
+
+  const sourceSemesters = role === 'STUDENT'
+    ? [student.semester]
+    : requestedSemester && requestedSemester !== 'all'
+      ? [requestedSemester]
+      : ['1', '2', '3', '4', '5', '6', '7', '8'];
+  const studentsByKey = {};
+  const editableStudents = {};
+  if (role !== 'STUDENT') {
+    sourceSemesters.forEach(semester => {
+      examFormStudents_(semester).forEach(item => {
+        const enrollment = normIdentity_(internshipProjectEnrollment_(item));
+        if (!enrollment) return;
+        studentsByKey[semester + '|' + enrollment] = item;
+        const isMentee = role === 'HOD' || role === 'ADMIN' ||
+          (role === 'FACULTY' && mentorSemesters.indexOf(semester) >= 0 &&
+            examFormMentorMatchesStudent_(session, item));
+        if (isMentee) {
+          editableStudents[semester + '|' + enrollment] = {
+            enrollment: internshipProjectEnrollment_(item),
+            name: val_(item, ['studentname', 'name', 'fullname']) || enrollment,
+            semester: semester
+          };
+        }
+      });
+    });
+  }
+
+  const internshipSheet = ensureInternshipProjectsSheet();
+  const dedicatedRows = readInternshipProjectRows_(internshipSheet);
+  const sourceRows = [];
+  const addSheetRows = (sheetName, headers) => {
+    readRows_(sheetName, headers).forEach(row => {
+      if (internshipProjectIsRecord_(row)) sourceRows.push(row);
+    });
+  };
+  addSheetRows(SHEET_NAMES.STUDENT_PERFORMANCE);
+  addSheetRows(SHEET_NAMES.EXAM_FORM_STATUS, EXAM_FORM_HEADERS_);
+  addSheetRows(SHEET_NAMES.EXAM_FORM_REQUIREMENTS, EXAM_FORM_REQUIREMENT_HEADERS_);
+  dedicatedRows.forEach(row => {
+    if (internshipProjectIsRecord_(row)) sourceRows.push(row);
+  });
+
+  const assignedProjectGroups = {};
+  if (role === 'FACULTY') {
+    const identities = [
+      val_(session, ['email', 'mail']),
+      val_(session, ['loginid', 'login_id', 'id', 'username']),
+      val_(session, ['name', 'fullname', 'displayname'])
+    ].map(normIdentity_).filter(Boolean);
+    dedicatedRows.forEach(row => {
+      const groupId = val_(row, ['groupid']);
+      const semester = normalizeSem(val_(row, ['semester', 'sem']));
+      if (groupId && semester && internshipProjectKind_(row) === 'Project' &&
+          mentorInternshipProjectGuideMatches_(row, identities, 'project')) {
+        assignedProjectGroups[semester + '|' + normIdentity_(groupId)] = true;
+      }
+    });
+  }
+
+  const merged = {};
+  const guideIdentities = [
+    val_(session, ['email', 'mail']),
+    val_(session, ['loginid', 'login_id', 'id', 'username']),
+    val_(session, ['name', 'fullname', 'displayname'])
+  ].map(normIdentity_).filter(Boolean);
+  sourceRows.forEach(source => {
+    const semester = normalizeSem(val_(source, ['semester', 'sem']));
+    const enrollment = internshipProjectEnrollment_(source);
+    const enrollmentKey = normIdentity_(enrollment);
+    const kind = internshipProjectKind_(source);
+    if (!semester || sourceSemesters.indexOf(semester) < 0 || !enrollmentKey) return;
+    if (role === 'STUDENT' &&
+        (semester !== student.semester || enrollmentKey !== normIdentity_(student.enrollment))) return;
+    if (!kind) return;
+    const rosterStudent = studentsByKey[semester + '|' + enrollmentKey] || {
+      enrollment: enrollment,
+      semester: semester,
+      name: val_(source, ['studentname', 'name', 'fullname'])
+    };
+    const isMentee = role === 'HOD' || role === 'ADMIN' ||
+      (role === 'FACULTY' && mentorSemesters.indexOf(semester) >= 0 &&
+        examFormMentorMatchesStudent_(session, rosterStudent));
+    const isInternshipGuide = role === 'FACULTY' &&
+      mentorInternshipProjectGuideMatches_(source, guideIdentities, 'internship');
+    const groupKey = semester + '|' + normIdentity_(val_(source, ['groupid']));
+    const isProjectGuide = role === 'FACULTY' && kind === 'Project' &&
+      (mentorInternshipProjectGuideMatches_(source, guideIdentities, 'project') ||
+        Boolean(val_(source, ['groupid']) && assignedProjectGroups[groupKey]));
+    if (role === 'FACULTY' && !isMentee && !isInternshipGuide && !isProjectGuide) return;
+
+    const title = val_(source, ['projecttitle', 'subjectname', 'coursename', 'title',
+      'requirementlabel', 'name']);
+    const code = val_(source, ['subjectcode', 'subcode', 'coursecode', 'code']);
+    const genericGuide = val_(source, ['guidename', 'guide']);
+    const legacyGuide = val_(source, [kind === 'Internship' ? 'internshipguide' : 'projectguide',
+      kind === 'Internship' ? 'internshipguidename' : 'projectguidename']);
+    const guideName = genericGuide || legacyGuide;
+    const guideEmail = val_(source, ['guideemail']) ||
+      val_(source, [kind === 'Internship' ? 'internshipguideemail' : 'projectguideemail']);
+    const normalized = {
+      key: internshipProjectKey_(source),
+      enrollment: enrollment,
+      studentName: val_(source, ['studentname', 'name', 'fullname']) ||
+        val_(rosterStudent, ['studentname', 'name', 'fullname']),
+      semester: semester,
+      type: kind,
+      subjectCode: code,
+      subjectName: title,
+      projectTitle: kind === 'Project' ? title : '',
+      groupId: val_(source, ['groupid']),
+      groupLeader: val_(source, ['groupleader']),
+      guideName: guideName,
+      guideEmail: guideEmail,
+      internshipGuide: kind === 'Internship' ? guideName : '',
+      internshipGuideEmail: kind === 'Internship' ? guideEmail : '',
+      internshipGuideLoginId: kind === 'Internship'
+        ? val_(source, ['internshipguideloginid', 'internshipguideid']) : '',
+      projectGuide: kind === 'Project' ? guideName : '',
+      projectGuideEmail: kind === 'Project' ? guideEmail : '',
+      projectGuideLoginId: kind === 'Project'
+        ? val_(source, ['projectguideloginid', 'projectguideid']) : '',
+      score: val_(source, ['score', 'marks', 'obtainedmarks', 'evaluationmarks', 'grade']),
+      maxScore: val_(source, ['maxscore', 'maximumscore', 'totalmarks', 'maxmarks']),
+      status: val_(source, ['status', 'stage', 'currentstage', 'submissionstatus']),
+      remarks: val_(source, ['remarks', 'evaluationnotes', 'notes', 'comments']),
+      canManageGroups: role === 'HOD' || role === 'ADMIN' || isMentee,
+      canEditInternshipGuide: kind === 'Internship' &&
+        (role === 'HOD' || role === 'ADMIN' || isMentee),
+      canEditProjectGuide: kind === 'Project' &&
+        (role === 'HOD' || role === 'ADMIN' || isMentee),
+      canEditEvaluation: role === 'HOD' || role === 'ADMIN' || isMentee ||
+        isInternshipGuide || isProjectGuide,
+      canEditGroupLeader: kind === 'Project' &&
+        (role === 'HOD' || role === 'ADMIN' || isMentee || isProjectGuide)
+    };
+    normalized.canEdit = normalized.canManageGroups || normalized.canEditEvaluation ||
+      normalized.canEditGroupLeader;
+    if (!normalized.status) {
+      const completed = val_(source, ['completed', 'iscompleted']);
+      if (completed) normalized.status = /^(true|yes|1)$/i.test(completed) ? 'Completed' : 'Pending';
+    }
+    const key = normalized.key;
+    if (!merged[key]) merged[key] = normalized;
+    else {
+      Object.keys(normalized).forEach(field => {
+        if (/^can/.test(field)) merged[key][field] = merged[key][field] || normalized[field];
+        else if (normalized[field] !== '' && normalized[field] !== null && normalized[field] !== undefined) {
+          merged[key][field] = normalized[field];
+        }
+      });
+    }
+  });
+
+  Object.keys(editableStudents).forEach(rosterKey => {
+    const item = editableStudents[rosterKey];
+    ['Internship', 'Project'].forEach(kind => {
+      const key = internshipProjectKey_({
+        Type: kind, Enrollment: item.enrollment, Semester: item.semester
+      });
+      if (merged[key]) return;
+      const canManage = true;
+      merged[key] = {
+        key: key,
+        enrollment: item.enrollment,
+        studentName: item.name,
+        semester: item.semester,
+        type: kind,
+        subjectCode: '',
+        subjectName: '',
+        projectTitle: '',
+        groupId: '',
+        groupLeader: '',
+        guideName: '',
+        guideEmail: '',
+        internshipGuide: '',
+        internshipGuideEmail: '',
+        internshipGuideLoginId: '',
+        projectGuide: '',
+        projectGuideEmail: '',
+        projectGuideLoginId: '',
+        score: '',
+        maxScore: '',
+        status: '',
+        remarks: '',
+        canManageGroups: canManage,
+        canEditInternshipGuide: kind === 'Internship',
+        canEditProjectGuide: kind === 'Project',
+        canEditEvaluation: true,
+        canEditGroupLeader: kind === 'Project',
+        canEdit: true
+      };
+    });
+  });
+
+  const groupMembers = {};
+  dedicatedRows.forEach(row => {
+    const groupId = val_(row, ['groupid']);
+    const semester = normalizeSem(val_(row, ['semester', 'sem']));
+    if (!groupId || !semester || internshipProjectKind_(row) !== 'Project') return;
+    const key = semester + '|' + normIdentity_(groupId);
+    if (!groupMembers[key]) groupMembers[key] = [];
+    const enrollment = internshipProjectEnrollment_(row);
+    if (!enrollment) return;
+    if (!groupMembers[key].some(member => normIdentity_(member.enrollment) === normIdentity_(enrollment))) {
+      groupMembers[key].push({
+        enrollment: enrollment,
+        name: val_(row, ['studentname', 'name', 'fullname']) || enrollment
+      });
+    }
+  });
+  Object.keys(merged).forEach(key => {
+    const row = merged[key];
+    if (row.type !== 'Project' || !row.groupId) {
+      row.groupMembers = [];
+      row.groupLeaderName = '';
+      return;
+    }
+    const members = groupMembers[row.semester + '|' + normIdentity_(row.groupId)] || [];
+    row.groupMembers = members;
+    const leader = members.find(member =>
+      normIdentity_(member.enrollment) === normIdentity_(row.groupLeader)
+    );
+    row.groupLeaderName = leader ? leader.name : '';
+  });
+
+  const rows = Object.keys(merged).map(key => merged[key]).sort(internshipProjectCompareRows_);
+  const semesters = role === 'HOD' || role === 'ADMIN'
+    ? ['1', '2', '3', '4', '5', '6', '7', '8']
+    : role === 'STUDENT' ? [student.semester]
+      : mentorSemesters.slice();
+  rows.forEach(row => {
+    if (semesters.indexOf(row.semester) < 0) semesters.push(row.semester);
+  });
+  semesters.sort((a, b) => Number(a) - Number(b));
+  return {
+    rows: rows,
+    students: Object.keys(editableStudents).map(key => editableStudents[key]).sort((left, right) =>
+      left.semester.localeCompare(right.semester, undefined, { numeric: true }) ||
+      left.name.localeCompare(right.name)),
+    semesters: semesters,
+    canEditAll: role === 'HOD' || role === 'ADMIN',
+    faculty: role === 'STUDENT' ? [] : mentorInternshipProjectFaculty_()
+  };
+}
+
+function mentorInternshipProjectText_(value, fieldName, maxLength) {
+  const text = String(value === undefined || value === null ? '' : value).trim();
+  if (text.length > maxLength) throw new Error(fieldName + ' is too long.');
+  if (/^\s*=/.test(text)) throw new Error(fieldName + ' cannot contain a formula.');
+  return text;
+}
+
+function mentorInternshipProjectGuide_(value, faculty, label) {
+  const target = normIdentity_(value);
+  if (!target) return { name: '', email: '', loginId: '' };
+  const found = faculty.find(person => [
+    person.email, person.loginId, person.name
+  ].map(normIdentity_).indexOf(target) >= 0);
+  if (!found) throw new Error('Select a valid ' + label + ' from the faculty list.');
+  return {
+    name: found.name || found.email || found.loginId,
+    email: found.email || '',
+    loginId: found.loginId || ''
+  };
+}
+
+function internshipProjectStorageRecord_(row, editor, updatedAt) {
+  const kind = internshipProjectTypeSlot_(row.type) || internshipProjectKind_(row) || 'Project';
+  const projectTitle = kind === 'Project' ? row.projectTitle || row.subjectName || '' : '';
+  const record = {
+    Type: kind,
+    Enrollment: row.enrollment,
+    EnrollmentNo: row.enrollment,
+    Student_Name: row.studentName,
+    StudentName: row.studentName,
+    Semester: row.semester,
+    Group_ID: kind === 'Project' ? row.groupId || '' : '',
+    Group_Leader: kind === 'Project' ? row.groupLeader || '' : '',
+    Project_Title: projectTitle,
+    SubjectName: kind === 'Project' ? projectTitle : row.subjectName || '',
+    Guide_Name: row.guideName || '',
+    Guide_Email: row.guideEmail || '',
+    Score: row.score || '',
+    Max_Marks: row.maxScore || '',
+    MaxScore: row.maxScore || '',
+    Status: row.status || '',
+    Remarks: row.remarks || '',
+    Updated_By: editor,
+    UpdatedBy: editor,
+    Updated_At: updatedAt,
+    UpdatedAt: updatedAt
+  };
+  if (kind === 'Internship') {
+    record.InternshipGuide = row.guideName || '';
+    record.InternshipGuideEmail = row.guideEmail || '';
+  } else {
+    record.ProjectGuide = row.guideName || '';
+    record.ProjectGuideEmail = row.guideEmail || '';
+  }
+  if (row.subjectCode) record.SubjectCode = row.subjectCode;
+  return record;
+}
+
+function internshipProjectChangedRecord_(item, editor, updatedAt) {
+  const record = {
+    Updated_By: editor,
+    UpdatedBy: editor,
+    Updated_At: updatedAt,
+    UpdatedAt: updatedAt
+  };
+  const changes = item.changes || {};
+  const row = item.record;
+  if (Object.prototype.hasOwnProperty.call(changes, 'groupId')) record.Group_ID = row.groupId;
+  if (Object.prototype.hasOwnProperty.call(changes, 'groupLeader')) record.Group_Leader = row.groupLeader;
+  if (Object.prototype.hasOwnProperty.call(changes, 'projectTitle')) {
+    record.Project_Title = row.projectTitle;
+    record.SubjectName = row.projectTitle;
+  }
+  if (Object.prototype.hasOwnProperty.call(changes, 'internshipGuide')) {
+    record.Guide_Name = row.guideName;
+    record.Guide_Email = row.guideEmail;
+    record.InternshipGuide = row.guideName;
+    record.InternshipGuideEmail = row.guideEmail;
+  }
+  if (Object.prototype.hasOwnProperty.call(changes, 'projectGuide')) {
+    record.Guide_Name = row.guideName;
+    record.Guide_Email = row.guideEmail;
+    record.ProjectGuide = row.guideName;
+    record.ProjectGuideEmail = row.guideEmail;
+  }
+  if (Object.prototype.hasOwnProperty.call(changes, 'score')) record.Score = row.score;
+  if (Object.prototype.hasOwnProperty.call(changes, 'maxScore')) {
+    record.Max_Marks = row.maxScore;
+    record.MaxScore = row.maxScore;
+  }
+  if (Object.prototype.hasOwnProperty.call(changes, 'status')) record.Status = row.status;
+  if (Object.prototype.hasOwnProperty.call(changes, 'remarks')) record.Remarks = row.remarks;
+  return record;
+}
+
+function internshipProjectRowValues_(headers, record) {
+  const values = {};
+  Object.keys(record).forEach(key => { values[headerKey_(key)] = record[key]; });
+  return headers.map(header => Object.prototype.hasOwnProperty.call(values, headerKey_(header))
+    ? values[headerKey_(header)] : '');
+}
+
+function sortInternshipProjectSheet_(sheet) {
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  if (lastRow < 3 || lastColumn < 1) return;
+  const grid = sheet.getRange(1, 1, lastRow, lastColumn).getValues();
+  const indexed = grid.slice(1).map((values, index) => {
+    const row = { _rowIndex: index + 2 };
+    grid[0].forEach((header, columnIndex) => { row[String(header || '')] = values[columnIndex]; });
+    return {
+      row: row,
+      sourceRow: index + 2,
+      empty: !values.some(value => value !== '' && value !== null && String(value).trim() !== '')
+    };
+  });
+  indexed.sort((left, right) => {
+    if (left.empty !== right.empty) return left.empty ? 1 : -1;
+    return internshipProjectCompareRows_(left.row, right.row);
+  });
+  const order = grid.slice(1).map((value, index) => index + 2);
+  indexed.forEach((item, targetIndex) => {
+    const sourceIndex = order.indexOf(item.sourceRow);
+    if (sourceIndex === targetIndex) return;
+    sheet.moveRows(sheet.getRange(sourceIndex + 2, 1, 1, lastColumn), targetIndex + 2);
+    order.splice(sourceIndex, 1);
+    order.splice(targetIndex, 0, item.sourceRow);
+  });
+  invalidateSheetCache_(sheet.getName());
+}
+
+function saveMentorInternshipProjectSheet_(payload, session) {
+  const role = sessionRole_(session);
+  if (!/^(FACULTY|HOD|ADMIN)$/.test(role)) {
+    throw new Error('Only assigned Mentors, HOD, or Admin can save internship and project records.');
+  }
+  const rows = payload && Array.isArray(payload.rows) ? payload.rows : [];
+  if (!rows.length || rows.length > 200) throw new Error('Choose between 1 and 200 changed records to save.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const currentRows = getMentorInternshipProjectSheet_({}, session).rows;
+    const byKey = {};
+    currentRows.forEach(row => { byKey[row.key] = row; });
+    const faculty = mentorInternshipProjectFaculty_();
+    const sheet = ensureInternshipProjectsSheet();
+    const existingRows = readInternshipProjectRows_(sheet);
+    const now = new Date().toISOString();
+    const editor = val_(session, ['name', 'fullname', 'displayname', 'email', 'loginid', 'id']);
+    const seen = {};
+    const staged = [];
+    const groupLeaderChanges = {};
+    rows.forEach(item => {
+      const key = String(item && item.key || '');
+      const current = byKey[key];
+      if (!current || !current.canEdit) {
+        throw new Error('You are not authorized to edit one or more selected student records.');
+      }
+      if (seen[key]) throw new Error('A student record was included more than once.');
+      seen[key] = true;
+      const changes = item && item.changes && typeof item.changes === 'object' ? item.changes : {};
+      const fieldPermissions = {
+        internshipGuide: current.canEditInternshipGuide,
+        projectGuide: current.canEditProjectGuide,
+        groupId: current.canManageGroups,
+        projectTitle: current.canManageGroups,
+        groupLeader: current.canManageGroups || current.canEditGroupLeader,
+        score: current.canEditEvaluation,
+        maxScore: current.canEditEvaluation,
+        status: current.canEditEvaluation,
+        remarks: current.canEditEvaluation
+      };
+      const changedFields = Object.keys(changes);
+      if (!changedFields.length) {
+        throw new Error('No editable fields were provided for a selected record.');
+      }
+      changedFields.forEach(field => {
+        if (!Object.prototype.hasOwnProperty.call(fieldPermissions, field) || !fieldPermissions[field]) {
+          throw new Error('You are not authorized to update ' + field + ' for one or more selected records.');
+        }
+      });
+
+      const internshipGuide = Object.prototype.hasOwnProperty.call(changes, 'internshipGuide')
+        ? mentorInternshipProjectGuide_(mentorInternshipProjectText_(changes.internshipGuide,
+          'Internship Guide', 200), faculty, 'Internship Guide')
+        : { name: current.internshipGuide, email: current.internshipGuideEmail };
+      const projectGuide = Object.prototype.hasOwnProperty.call(changes, 'projectGuide')
+        ? mentorInternshipProjectGuide_(mentorInternshipProjectText_(changes.projectGuide,
+          'Project Guide', 200), faculty, 'Project Guide')
+        : { name: current.projectGuide, email: current.projectGuideEmail };
+      const groupId = Object.prototype.hasOwnProperty.call(changes, 'groupId')
+        ? mentorInternshipProjectText_(changes.groupId, 'Group ID', 80) : current.groupId;
+      const projectTitle = Object.prototype.hasOwnProperty.call(changes, 'projectTitle')
+        ? mentorInternshipProjectText_(changes.projectTitle, 'Project Title', 240) : current.projectTitle;
+      const groupLeader = Object.prototype.hasOwnProperty.call(changes, 'groupLeader')
+        ? mentorInternshipProjectText_(changes.groupLeader, 'Group Leader', 100) : current.groupLeader;
+      if (current.type === 'Project' && groupId &&
+          (Object.prototype.hasOwnProperty.call(changes, 'groupId') ||
+           Object.prototype.hasOwnProperty.call(changes, 'groupLeader')) && !groupLeader) {
+        throw new Error('Choose a Group Leader from the selected project group.');
+      }
+      const guide = current.type === 'Internship' ? internshipGuide : projectGuide;
+      const next = {
+        key: key,
+        enrollment: current.enrollment,
+        studentName: current.studentName,
+        semester: current.semester,
+        type: current.type,
+        subjectCode: current.subjectCode,
+        subjectName: current.type === 'Project' ? projectTitle : current.subjectName,
+        projectTitle: current.type === 'Project' ? projectTitle : '',
+        groupId: current.type === 'Project' ? groupId : '',
+        groupLeader: current.type === 'Project' ? groupLeader : '',
+        guideName: guide.name || '',
+        guideEmail: guide.email || '',
+        score: Object.prototype.hasOwnProperty.call(changes, 'score')
+          ? mentorInternshipProjectText_(changes.score, 'Score / Marks', 100) : current.score,
+        maxScore: Object.prototype.hasOwnProperty.call(changes, 'maxScore')
+          ? mentorInternshipProjectText_(changes.maxScore, 'Maximum Score', 100) : current.maxScore,
+        status: Object.prototype.hasOwnProperty.call(changes, 'status')
+          ? mentorInternshipProjectText_(changes.status, 'Status / Stage', 120) : current.status,
+        remarks: Object.prototype.hasOwnProperty.call(changes, 'remarks')
+          ? mentorInternshipProjectText_(changes.remarks, 'Remarks', 2000) : current.remarks
+      };
+      if (current.type === 'Project' && next.groupId && next.groupLeader) {
+        const groupKey = next.semester + '|' + normIdentity_(next.groupId);
+        if (groupLeaderChanges[groupKey] && normIdentity_(groupLeaderChanges[groupKey]) !==
+            normIdentity_(next.groupLeader)) {
+          throw new Error('Choose one Group Leader for each project group.');
+        }
+        groupLeaderChanges[groupKey] = next.groupLeader;
+      }
+      staged.push({ key: key, record: next, changes: changes });
+    });
+
+    const prospectiveRows = existingRows.map(row => Object.assign({}, row));
+    staged.forEach(item => {
+      const record = internshipProjectStorageRecord_(item.record, editor, now);
+      const existingIndex = prospectiveRows.findIndex(row => internshipProjectKey_(row) === item.key);
+      if (existingIndex >= 0) Object.assign(prospectiveRows[existingIndex], record);
+      else prospectiveRows.push(record);
+    });
+    Object.keys(groupLeaderChanges).forEach(groupKey => {
+      const split = groupKey.indexOf('|');
+      const semester = groupKey.slice(0, split);
+      const groupId = groupKey.slice(split + 1);
+      const leader = groupLeaderChanges[groupKey];
+      const members = prospectiveRows.filter(row =>
+        normalizeSem(val_(row, ['semester', 'sem'])) === semester &&
+        normIdentity_(val_(row, ['groupid'])) === groupId &&
+        internshipProjectKind_(row) === 'Project'
+      );
+      if (!members.some(row =>
+        normIdentity_(internshipProjectEnrollment_(row)) === normIdentity_(leader)
+      )) {
+        throw new Error('The Group Leader must be a student in the selected project group.');
+      }
+    });
+
+    staged.forEach(item => {
+      const existing = existingRows.find(row => internshipProjectKey_(row) === item.key);
+      if (existing) {
+        updateInternshipProjectRow_(sheet, existing._rowIndex,
+          internshipProjectChangedRecord_(item, editor, now));
+      } else {
+        const record = internshipProjectStorageRecord_(item.record, editor, now);
+        const lastColumn = sheet.getLastColumn();
+        const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(String);
+        sheet.appendRow(internshipProjectRowValues_(headers, record));
+      }
+    });
+    const postWriteRows = readInternshipProjectRows_(sheet);
+    Object.keys(groupLeaderChanges).forEach(groupKey => {
+      const split = groupKey.indexOf('|');
+      const semester = groupKey.slice(0, split);
+      const groupId = groupKey.slice(split + 1);
+      const leader = groupLeaderChanges[groupKey];
+      const members = postWriteRows.filter(row =>
+        normalizeSem(val_(row, ['semester', 'sem'])) === semester &&
+        normIdentity_(val_(row, ['groupid'])) === groupId &&
+        internshipProjectKind_(row) === 'Project'
+      );
+      members.forEach(row => updateInternshipProjectRow_(sheet, row._rowIndex, {
+        Group_Leader: leader,
+        Updated_By: editor,
+        Updated_At: now
+      }));
+    });
+    sortInternshipProjectSheet_(sheet);
+    invalidateSheetCache_(sheet.getName());
+    const savedRecords = staged.map(item => ({
+      Type: internshipProjectKind_({
+        type: item.record.type,
+        subjectCode: item.record.subjectCode,
+        subjectName: item.record.subjectName,
+        projectTitle: item.record.projectTitle
+      }),
+      Enrollment: String(item.record.enrollment || '').trim().toUpperCase(),
+      Group_ID: String(item.record.groupId || '').trim().toUpperCase(),
+      Group_Leader: String(item.record.groupLeader || '').trim().toUpperCase(),
+      Project_Title: String(item.record.projectTitle || '').trim(),
+      Guide_Name: String(item.record.guideName || '').trim(),
+      Guide_Email: String(item.record.guideEmail || '').trim().toLowerCase()
+    }));
+    const result = {
+      savedRows: staged.length,
+      savedCount: staged.length,
+      sheetName: sheet.getName(),
+      savedRecords: savedRecords
+    };
+    console.log('Internship & Projects save completed', JSON.stringify(result));
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getMentorInternshipProjectSheetAction_(payload, session) {
+  try {
+    const result = getMentorInternshipProjectSheet_(payload || {}, session) || {};
+    if (result.success === false || result.ok === false) {
+      throw new Error(errorMessage_(result));
+    }
+    const rows = Array.isArray(result.rows) ? result.rows
+      : Array.isArray(result.records) ? result.records : [];
+    return Object.assign({
+      success: true,
+      ok: true,
+      status: 'success',
+      rows: rows,
+      records: rows,
+      semesters: [],
+      faculty: []
+    }, result, {
+      success: true,
+      ok: true,
+      status: 'success',
+      rows: rows,
+      records: rows
+    });
+  } catch (err) {
+    return backendErrorResponse_(err, 'getMentorInternshipProjectSheet',
+      'MENTOR_INTERNSHIP_PROJECT_REQUEST_FAILED');
+  }
+}
+
+function saveMentorInternshipProjectSheetAction_(payload, session) {
+  try {
+    const result = saveMentorInternshipProjectSheet_(payload || {}, session) || {};
+    if (result.success === false || result.ok === false) {
+      throw new Error(errorMessage_(result));
+    }
+    return Object.assign({ success: true, ok: true, status: 'success' }, result, {
+      success: true,
+      ok: true,
+      status: 'success'
+    });
+  } catch (err) {
+    return backendErrorResponse_(err, 'saveMentorInternshipProjectSheet',
+      'MENTOR_INTERNSHIP_PROJECT_REQUEST_FAILED');
+  }
+}
+
+function desktopPortalTabConfig_(tabKey) {
+  const key = headerKey_(tabKey);
+  return DESKTOP_PORTAL_TABS_[key] || null;
+}
+
+function desktopPortalSheet_(config, createIfMissing) {
+  const spreadsheet = openDb_();
+  const names = [config.sheetName].concat(config.aliases || []);
+  const matches = names.map(name => spreadsheet.getSheetByName(name)).filter(Boolean);
+  const populated = matches.find(sheet => sheet.getLastRow() > 1);
+  if (populated) return populated;
+  if (matches.length) return matches[0];
+  return createIfMissing ? spreadsheet.insertSheet(config.sheetName) : null;
+}
+
+function ensureDesktopPortalSheets() {
+  const results = {};
+  Object.keys(DESKTOP_PORTAL_TABS_).forEach(key => {
+    const config = DESKTOP_PORTAL_TABS_[key];
+    const sheet = desktopPortalSheet_(config, true);
+    const lastRow = sheet.getLastRow();
+    if (lastRow === 0) {
+      sheet.appendRow(DESKTOP_PORTAL_HEADERS_.slice());
+      invalidateSheetCache_(sheet.getName());
+    } else if (lastRow === 1) {
+      const lastColumn = Math.max(1, sheet.getLastColumn());
+      const firstRow = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+      if (firstRow.every(value => !String(value === null || value === undefined ? '' : value).trim())) {
+        sheet.getRange(1, 1, 1, DESKTOP_PORTAL_HEADERS_.length)
+          .setValues([DESKTOP_PORTAL_HEADERS_.slice()]);
+        invalidateSheetCache_(sheet.getName());
+      }
+    }
+    results[key] = sheet.getName();
+  });
+  return results;
+}
+
+const DESKTOP_PORTAL_FIELD_ALIASES_ = {
+  id: ['id', 'itemid', 'recordid'],
+  title: ['title', 'name', 'eventname', 'projectname', 'topic', 'subject'],
+  category: ['category', 'type', 'role', 'eventtype'],
+  semester: ['semester', 'sem'],
+  url: ['url', 'link', 'driveurl', 'drivelink', 'documenturl', 'resourceurl'],
+  badge: ['badge', 'tag', 'isnew', 'new'],
+  description: ['description', 'details', 'summary', 'notes', 'message', 'contribution', 'techstack'],
+  updatedby: ['updatedby', 'updatedbyuser'],
+  updatedat: ['updatedat', 'updatedon', 'timestamp']
+};
+
+function desktopPortalEnsureHeaderIndexes_(sheet) {
+  if (sheet.getLastRow() === 0) sheet.appendRow(DESKTOP_PORTAL_HEADERS_.slice());
+  let lastColumn = Math.max(1, sheet.getLastColumn(), DESKTOP_PORTAL_HEADERS_.length);
+  let headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0]
+    .map(value => String(value || '').trim());
+  if (headers.every(header => !header)) {
+    sheet.getRange(1, 1, 1, DESKTOP_PORTAL_HEADERS_.length)
+      .setValues([DESKTOP_PORTAL_HEADERS_.slice()]);
+    headers = DESKTOP_PORTAL_HEADERS_.slice();
+    lastColumn = headers.length;
+  }
+  let changed = false;
+  DESKTOP_PORTAL_HEADERS_.forEach(header => {
+    const aliases = DESKTOP_PORTAL_FIELD_ALIASES_[headerKey_(header)] || [header];
+    const found = headers.some(existing =>
+      aliases.some(alias => headerKey_(alias) === headerKey_(existing))
+    );
+    if (found) return;
+    lastColumn++;
+    sheet.getRange(1, lastColumn).setValue(header);
+    headers.push(header);
+    changed = true;
+  });
+  if (changed) invalidateSheetCache_(sheet.getName());
+  const indexes = {};
+  Object.keys(DESKTOP_PORTAL_FIELD_ALIASES_).forEach(field => {
+    const aliases = DESKTOP_PORTAL_FIELD_ALIASES_[field].map(headerKey_);
+    indexes[field] = headers.findIndex(header => aliases.indexOf(headerKey_(header)) >= 0);
+  });
+  return { headers: headers, indexes: indexes, lastColumn: lastColumn };
+}
+
+function desktopPortalPublicItem_(row) {
+  return {
+    id: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.id),
+    title: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.title),
+    category: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.category),
+    semester: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.semester),
+    url: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.url),
+    badge: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.badge),
+    description: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.description),
+    updatedBy: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.updatedby),
+    updatedAt: val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.updatedat)
+  };
+}
+
+function getPortalTabItems_(p) {
+  const tabKey = val_(p, ['tabKey', 'tab', 'section']);
+  const config = desktopPortalTabConfig_(tabKey);
+  if (!config) throw new Error('Choose a supported public portal tab.');
+  const sheet = desktopPortalSheet_(config, false);
+  const items = sheet ? readRows_(sheet.getName()).map(desktopPortalPublicItem_)
+    .filter(item => item.title) : [];
+  return {
+    success: true,
+    status: 'success',
+    publicAccess: true,
+    tabKey: headerKey_(tabKey),
+    items: items,
+    records: items,
+    data: items
+  };
+}
+
+function requireDesktopPortalManager_(session) {
+  const role = sessionRole_(session);
+  if (!session || ['DESTOP', 'ADMIN', 'HOD'].indexOf(role) < 0) {
+    throw new Error('Only DESTOP, HOD, or Admin can manage public portal content.');
+  }
+  return role;
+}
+
+function savePortalTabItem_(p, session) {
+  try {
+    const role = requireDesktopPortalManager_(session);
+    const item = p && p.item && typeof p.item === 'object' && !Array.isArray(p.item)
+      ? p.item : p || {};
+    const tabKey = val_(item, ['tabKey', 'tab', 'section']) || val_(p, ['tabKey', 'tab', 'section']);
+    const config = desktopPortalTabConfig_(tabKey);
+    if (!config) throw new Error('Choose a supported public portal tab.');
+    const title = String(val_(item, ['title', 'name']) || '').trim();
+    if (!title) throw new Error('Title is required.');
+    if (title.length > 200) throw new Error('Title must be 200 characters or fewer.');
+    const category = String(val_(item, ['category', 'role']) || '').trim();
+    const semester = String(val_(item, ['semester', 'sem']) || '').trim();
+    const url = String(val_(item, ['url', 'link']) || '').trim();
+    if (url && !/^https:\/\//i.test(url)) throw new Error('The link must start with https://.');
+    const badge = String(val_(item, ['badge', 'tag']) || '').trim();
+    const description = String(val_(item, ['description', 'details', 'contribution', 'techStack']) || '').trim();
+    if (category.length > 120 || semester.length > 40 || badge.length > 40 || description.length > 2000) {
+      throw new Error('Category, semester, badge, or description exceeds its allowed length.');
+    }
+    const sheet = desktopPortalSheet_(config, true);
+    if (!sheet.getLastRow()) sheet.appendRow(DESKTOP_PORTAL_HEADERS_.slice());
+    const headerInfo = desktopPortalEnsureHeaderIndexes_(sheet);
+    const id = String(val_(item, ['id', 'itemId']) || Utilities.getUuid()).trim();
+    const existing = readRows_(sheet.getName()).find(row =>
+      normIdentity_(val_(row, DESKTOP_PORTAL_FIELD_ALIASES_.id)) === normIdentity_(id)
+    );
+    const rowIndex = existing ? existing._rowIndex : sheet.getLastRow() + 1;
+    const values = existing
+      ? sheet.getRange(rowIndex, 1, 1, headerInfo.lastColumn).getValues()[0]
+      : Array(headerInfo.lastColumn).fill('');
+    const fields = {
+      id: id,
+      title: title,
+      category: category,
+      semester: semester,
+      url: url,
+      badge: badge,
+      description: description,
+      updatedby: session.name || session.email || session.loginId || role,
+      updatedat: new Date().toISOString()
+    };
+    Object.keys(fields).forEach(field => {
+      const columnIndex = headerInfo.indexes[field];
+      if (columnIndex >= 0) values[columnIndex] = fields[field];
+    });
+    sheet.getRange(rowIndex, 1, 1, headerInfo.lastColumn).setValues([values]);
+    invalidateSheetCache_(sheet.getName());
+    return {
+      success: true,
+      status: 'success',
+      tabKey: headerKey_(tabKey),
+      sheetName: sheet.getName(),
+      item: desktopPortalPublicItem_(fields),
+      message: 'Portal content saved.'
+    };
+  } catch (error) {
+    throw new Error('Could not save portal content: ' + errorMessage_(error));
+  }
+}
+
+function deletePortalTabItem_(p, session) {
+  try {
+    requireDesktopPortalManager_(session);
+    const tabKey = val_(p, ['tabKey', 'tab', 'section']);
+    const config = desktopPortalTabConfig_(tabKey);
+    if (!config) throw new Error('Choose a supported public portal tab.');
+    const id = String(val_(p, ['id', 'itemId']) || '').trim();
+    if (!id) throw new Error('A portal item ID is required.');
+    const sheet = desktopPortalSheet_(config, false);
+    if (!sheet) throw new Error('The requested portal tab does not exist.');
+    const row = readRows_(sheet.getName()).find(item =>
+      normIdentity_(val_(item, DESKTOP_PORTAL_FIELD_ALIASES_.id)) === normIdentity_(id)
+    );
+    if (!row) throw new Error('The portal item was not found.');
+    sheet.deleteRow(row._rowIndex);
+    invalidateSheetCache_(sheet.getName());
+    return {
+      success: true,
+      status: 'success',
+      tabKey: headerKey_(tabKey),
+      sheetName: sheet.getName(),
+      deletedId: id,
+      message: 'Portal content deleted.'
+    };
+  } catch (error) {
+    throw new Error('Could not delete portal content: ' + errorMessage_(error));
+  }
+}
+
 function dispatchAction_(action, p, session) {
+  if (action === 'getPortalTabItems') return getPortalTabItems_(p || {});
+  if (action === 'savePortalTabItem') return savePortalTabItem_(p || {}, session);
+  if (action === 'deletePortalTabItem') return deletePortalTabItem_(p || {}, session);
+  if (action === 'getFacultyPerformanceSheet') {
+    return getFacultyPerformanceSheet_(p || {}, session);
+  }
+  if (action === 'saveFacultyPerformanceSheet') {
+    return saveFacultyPerformanceSheet_(p || {}, session);
+  }
+  if (action === 'getMentorInternshipProjectSheet') {
+    return getMentorInternshipProjectSheetAction_(p || {}, session);
+  }
+  if (action === 'saveMentorInternshipProjectSheet') {
+    return saveMentorInternshipProjectSheetAction_(p || {}, session);
+  }
+  if (action === 'searchStudent360') {
+    return searchStudent360(val_(p, ['query', 'search']), session);
+  }
+  if (action === 'saveStudent360Section') {
+    return saveStudent360Section(p || {}, session);
+  }
+  if (action === 'issueCertificate') return issueCertificate_(p || {}, session);
+  if (action === 'getCertificates') return getCertificates_(p || {}, session);
+  if (action === 'lookupStudentByEnrollment') return lookupStudentByEnrollmentAction_(p || {}, session);
+  if (action === 'deleteCertificate') return deleteCertificate_(p || {}, session);
+  if (action === 'getCertificateAccessList') return getCertificateAccessList_(session);
+  if (action === 'updateCertificateAccess') return updateCertificateAccess_(p || {}, session);
+
   const examActionAliases = {
     getExamFormData: 'getExamFormStatus',
     saveExamFormConfig: 'setExamSemester',
     updateExamFormForward: 'setExamFacultyStatus',
     forwardByMentor: 'lockExamForm',
-    forwardByHod: 'forwardExamFormHod'
+    forwardByHod: 'forwardExamFormHod',
+    bulkForwardByMentor: 'bulkLockExamForms',
+    bulkForwardByHod: 'bulkForwardExamFormsHod'
   };
   const examAction = examActionAliases[action] || action;
+  if (action === 'getRegistrarForwardedForms') {
+    return getRegistrarForwardedForms_(session);
+  }
   if (examAction === 'getExamFormStatus') return getExamFormStatus_(p || {}, session);
+  if (examAction === 'updateExamFormRequirement') {
+    return changeExamFormRequirement_(p || {}, session);
+  }
+  if (examAction === 'bulkLockExamForms' || examAction === 'bulkForwardExamFormsHod') {
+    return changeExamFormBulk_(examAction, p || {}, session);
+  }
   if (examAction === 'setExamFacultyStatus' || examAction === 'lockExamForm' ||
       examAction === 'forwardExamFormHod' || examAction === 'setExamSemester') {
     return changeExamForm_(examAction, p || {}, session);
@@ -2210,16 +5950,21 @@ function dispatchAction_(action, p, session) {
       };
     }
 
+    if (normalizePortalRole_(val_(found, ['role', 'userrole', 'type'])) === 'DESTOP') {
+      ensureDesktopPortalSheets();
+    }
     const sess = createSession_(found);
-    const studentBundle = buildStudentBundle_(sess, p);
+    const studentBundle = sess.role === 'STUDENT' ? buildStudentBundle_(sess, p) : null;
 
     return {
       success: true,
       status: 'success',
       token: sess.token,
+      role: sess.role,
+      userRole: sess.role,
       user: sess,
       student: studentBundle,
-      performance: studentBundle.performance
+      performance: studentBundle && studentBundle.performance || null
     };
   }
 
@@ -2258,6 +6003,16 @@ function dispatchAction_(action, p, session) {
     const profile = studentProfileForClient_(enrollment, '');
     if (!canManageStudentSemester_(session, profile.sem)) {
       throw new Error('You are not assigned to manage this student profile.');
+    }
+    if (!isHodAdminSession_(session)) {
+      Object.keys(profile.values || {}).forEach(key => {
+        const normalized = headerKey_(key);
+        if (/^(aadhaar|aadhar)(card)?(no|number)?$/.test(normalized)) {
+          profile.values[key] = '************';
+        } else if (/^pan(card)?(no|number)?$/.test(normalized)) {
+          profile.values[key] = '**********';
+        }
+      });
     }
     return Object.assign({ success: true, status: 'success' }, profile, { data: profile });
   }
@@ -2603,21 +6358,12 @@ function dispatchAction_(action, p, session) {
   }
 
   if (action === 'getAnnouncements') {
-    const requestedSem = val_(p, ['sem', 'semester']);
-    const sem = normSemester_(requestedSem || (session && session.role === 'STUDENT' ? session.semester : ''));
-    const rows = readRows_(SHEET_NAMES.ANNOUNCEMENTS, ['id', 'date', 'sem', 'title', 'message', 'link', 'postedBy'])
-      .map(formatAnnouncement_);
-    const list = rows.filter(a => {
-      const rSem = normSemester_(a.sem);
-      return sem === 'all' || !rSem || rSem === 'all' || rSem === sem;
-    });
     const role = sessionRole_(session);
-    const canPost = {
-      all: isHodAdminSession_(session),
-      sems: isHodAdminSession_(session)
-        ? ['1', '2', '3', '4', '5', '6', '7', '8']
-        : role === 'FACULTY' ? mentorSemestersForSession_(session) : []
-    };
+    const rows = readRows_(SHEET_NAMES.ANNOUNCEMENTS, [
+      'id', 'date', 'sem', 'title', 'message', 'link', 'postedBy'
+    ]);
+    const list = announcementRowsForSession_(rows, session).map(formatAnnouncement_);
+    const canPost = announcementPostingRules_(session);
     return {
       success: true,
       status: 'success',
@@ -2629,34 +6375,37 @@ function dispatchAction_(action, p, session) {
   }
 
   if (action === 'postAnnouncement') {
-    const sem = String(val_(p, ['sem', 'semester']) || '').trim().toUpperCase();
+    const requestedSem = String(val_(p, ['sem', 'semester']) || '').trim();
+    const normalizedSem = normSemester_(requestedSem);
+    const sem = normalizedSem;
     const title = String(val_(p, ['title', 'subject']) || '').trim();
     const message = String(val_(p, ['message', 'content', 'body']) || '').trim();
     const link = extractUrl_(val_(p, ['link', 'url']) || '');
     if (!session || !sessionRole_(session)) throw new Error('Please log in before posting an announcement.');
-    const allowed = isHodAdminSession_(session)
-      ? sem === 'ALL' || /^[1-8]$/.test(sem)
-      : sessionRole_(session) === 'FACULTY' &&
-        mentorSemestersForSession_(session).indexOf(normSemester_(sem)) >= 0;
-    if (!allowed) throw new Error('You are not allowed to post announcements for that semester.');
+    if (!announcementCanPost_(session, requestedSem)) {
+      throw new Error('You are not allowed to post announcements for that semester.');
+    }
     if (!title || !message) throw new Error('Enter an announcement title and message.');
     if (link && !/^https?:\/\//i.test(link)) throw new Error('The announcement link must be a valid URL.');
+    const postingIdentity = val_(session, ['email', 'loginId', 'id', 'username']) ||
+      val_(p, ['email', 'loginId', 'userId', 'postedBy', 'author']);
+    if (!postingIdentity) {
+      throw new Error('The signed-in account must have an email address or ID to post announcements.');
+    }
     const id = 'ANN-' + Utilities.getUuid();
     const date = new Date().toISOString();
     const row = {
       id: id,
-      Date: date,
-      Sem: sem,
-      Title: title,
-      Message: message,
-      Link: link,
-      PostedBy: session.name || session.loginId || '',
-      FacultyEmail: session.email || ''
+      date: date,
+      sem: sem,
+      title: title,
+      message: message,
+      link: link,
+      postedBy: postingIdentity,
+      postedName: session.name || '',
+      facultyEmail: postingIdentity
     };
-    upsertRow_(SHEET_NAMES.ANNOUNCEMENTS,
-      ['id', 'Date', 'Sem', 'Title', 'Message', 'Link', 'PostedBy', 'FacultyEmail'],
-      row, existing => norm_(val_(existing, ['id'])) === norm_(id));
-    invalidateSheetCache_(SHEET_NAMES.ANNOUNCEMENTS);
+    appendAnnouncementRow_(row);
     return { success: true, status: 'success', id: id, message: 'Announcement posted.' };
   }
 
@@ -3058,8 +6807,13 @@ function dispatchAction_(action, p, session) {
 
   return {
     success: false,
+    ok: false,
     status: 'error',
-    message: 'Unknown action: ' + action
+    action: action,
+    code: 'UNKNOWN_ACTION',
+    message: 'Unhandled action: ' + action,
+    error: 'Unhandled action: ' + action,
+    details: 'Unhandled action: ' + action
   };
 }
 

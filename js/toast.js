@@ -65,9 +65,13 @@
     }
 
     function isToastBlocked() {
-        const existingDialog = document.querySelector('[role="dialog"]:not(#lmsToast)');
-        if (existingDialog && !existingDialog.classList.contains('hidden') &&
-            existingDialog.getAttribute('aria-hidden') !== 'true') return true;
+        const hasExistingDialog = Array.prototype.some.call(
+            document.querySelectorAll('[role="dialog"]:not(#lmsToast)'),
+            dialog => dialog.getClientRects().length > 0 &&
+                !dialog.classList.contains('hidden') &&
+                dialog.getAttribute('aria-hidden') !== 'true'
+        );
+        if (hasExistingDialog) return true;
 
         return Array.prototype.some.call(document.querySelectorAll('.course-quiz'), form =>
             form.getClientRects().length > 0);
@@ -84,6 +88,24 @@
         if (!preserveFocus) returnFocus = null;
         currentAction = null;
     }
+
+    const modalObserver = new MutationObserver(() => {
+        const backdrop = document.getElementById('lmsToastBackdrop');
+        if (!backdrop || !backdrop.classList.contains('lms-toast-visible') || !isToastBlocked()) return;
+
+        toastSequenceActive = false;
+        toastSequenceShown = true;
+        queuedToasts = [];
+        window.clearInterval(rotationTimer);
+        rotationTimer = null;
+        dismissToast(false);
+    });
+    modalObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'aria-hidden', 'hidden'],
+        childList: true,
+        subtree: true
+    });
 
     function showNextQueuedToast(preserveFocus) {
         const next = queuedToasts.shift();
@@ -371,6 +393,7 @@
         toast.classList.remove('lms-toast--success', 'lms-toast--error', 'lms-toast--warning', 'lms-toast--info');
         toast.classList.add('lms-toast--' + text.variant);
         toast.classList.toggle('lms-toast--announcements', text.announcements.length > 0);
+        toast.classList.toggle('lms-toast--quiz', text.action === 'quiz');
         const icon = toast.querySelector('.lms-toast__icon');
         icon.textContent = text.iconEmoji;
         if (!text.iconEmoji) icon.innerHTML = variants[text.variant].icon;
@@ -388,10 +411,39 @@
 
         backdrop.classList.remove('lms-toast-visible');
         backdrop.setAttribute('aria-hidden', 'false');
+        backdrop.querySelector('.lms-toast__body').scrollTop = 0;
         void backdrop.offsetWidth;
         backdrop.classList.add('lms-toast-visible');
         backdrop.querySelector('.lms-toast__close').focus();
         void duration;
+    };
+
+    window.updateStudentAnnouncementToast = function (announcements) {
+        const backdrop = document.getElementById('lmsToastBackdrop');
+        const toast = backdrop && backdrop.querySelector('#lmsToast');
+        if (!backdrop || !toast || !backdrop.classList.contains('lms-toast-visible') ||
+            !toast.classList.contains('lms-toast--announcements')) return false;
+
+        const cards = Array.isArray(announcements) ? announcements : [];
+        const text = {
+            title: cards.length ? 'Announcements (' + cards.length + ')' : 'Announcements',
+            badge: 'ANNOUNCEMENTS',
+            message: cards.length ? '' : 'There are no active announcements right now.',
+            announcements: cards,
+            action: 'announcement',
+            iconEmoji: '📢'
+        };
+        toast.classList.toggle('lms-toast--announcements', cards.length > 0);
+        toast.querySelector('#lmsToastTitle').textContent = text.title;
+        renderToastBody(toast.querySelector('.lms-toast__content'), text);
+        currentAction = typeof window.showStudentAnnouncements === 'function'
+            ? () => window.showStudentAnnouncements(document.getElementById('btnStuAnn'))
+            : null;
+        const viewButton = backdrop.querySelector('.lms-toast__view');
+        viewButton.hidden = !currentAction;
+        viewButton.textContent = 'View Announcements';
+        backdrop.querySelector('.lms-toast__body').scrollTop = 0;
+        return true;
     };
 
     window.showToastSequence = function (items) {

@@ -1078,8 +1078,57 @@ function selectMyCourse(courseId) {
     }
 }
 
+const SEMESTER_SEVEN_MY_COURSES = [
+    { code: 'AD-701', title: 'AI for Computer Vision', category: 'Department / Theory' },
+    { code: 'AD-702(B)', title: 'Business Intelligence', category: 'Department Elective' },
+    { code: 'AD-703(A)', title: 'Data Visualization', category: 'Open Elective' }
+];
+
+function studentCourseSemester() {
+    const details = studentData && studentData.details || {};
+    const semesterKey = Object.keys(details).find(key => /^(sem|semester)$/i.test(key));
+    const value = semesterKey ? details[semesterKey] : currentUser && currentUser.semester;
+    return normalizeSem(value);
+}
+
+function isSemesterSevenStudent() {
+    return getUserRole(currentUser, studentData && studentData.details) === 'STUDENT' &&
+        studentCourseSemester() === '7';
+}
+
+function courseExamSubjectCode(course) {
+    return normalizedSubjectCode(subjectField(course, [
+        'examSubjectCode', 'subjectCode', 'subCode', 'code', 'courseCode',
+        'subject', 'courseId', 'id'
+    ]));
+}
+
+function myCoursesForCurrentStudent(courses) {
+    const availableCourses = normalizeListResponse(courses).filter(isExamCourseSubject);
+    if (!isSemesterSevenStudent()) return availableCourses;
+
+    return SEMESTER_SEVEN_MY_COURSES.map(allowed => {
+        const existing = availableCourses.find(course =>
+            courseExamSubjectCode(course) === normalizedSubjectCode(allowed.code)
+        ) || {};
+        const courseId = subjectField(existing, ['courseId', 'courseCode', 'id']) || allowed.code;
+        return Object.assign({}, existing, {
+            courseId: courseId,
+            courseCode: allowed.code,
+            examSubjectCode: allowed.code,
+            subjectCode: allowed.code,
+            courseTitle: allowed.title,
+            title: allowed.title,
+            category: allowed.category,
+            courseCategory: allowed.category,
+            sem: '7',
+            semester: '7'
+        });
+    });
+}
+
 function renderMyCourses(courses) {
-    myCourses = normalizeListResponse(courses).filter(isExamCourseSubject);
+    myCourses = myCoursesForCurrentStudent(courses);
     updateCourseCount(myCourses.length);
     const container = $('myCoursesList');
     if (!myCourses.length) {
@@ -1188,7 +1237,8 @@ async function showMyCourses(force) {
     $('myCoursesPanel').classList.remove('hidden');
     const currentEnrollment = String(currentUser.enrollment || currentUser.enrollmentNo ||
         currentUser.loginId || currentUser.id || '').trim().toUpperCase();
-    const hasCurrentCourses = myCoursesLoaded && myCoursesLoadedFor === currentEnrollment;
+    const currentCourseScope = currentEnrollment + '|' + studentCourseSemester();
+    const hasCurrentCourses = myCoursesLoaded && myCoursesLoadedFor === currentCourseScope;
     if (myCoursesLoaded && !hasCurrentCourses) {
         myCourses = [];
         activeCourseId = '';
@@ -1205,9 +1255,7 @@ async function showMyCourses(force) {
         const enrollment = String(currentUser.enrollment || currentUser.enrollmentNo ||
             currentUser.loginId || currentUser.id || '').trim();
         const loginId = String(currentUser.loginId || currentUser.id || enrollment).trim();
-        const semester = String(studentData.details &&
-            (studentData.details.semester || studentData.details.Sem || studentData.details.sem) ||
-            currentUser.semester || '').replace(/\D/g, '');
+        const semester = studentCourseSemester();
         const requestPayload = {
             enrollment: enrollment,
             loginId: loginId,
@@ -1274,7 +1322,7 @@ async function showMyCourses(force) {
         });
         renderMyCourses(freshCourses);
         myCoursesLoaded = true;
-        myCoursesLoadedFor = currentEnrollment;
+        myCoursesLoadedFor = currentCourseScope;
     } catch (error) {
         showError('Could not load courses: ' + error.message);
         if (hasCurrentCourses) renderMyCourses(myCourses);

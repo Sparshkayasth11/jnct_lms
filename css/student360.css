@@ -1,0 +1,551 @@
+[data-student360-card] {
+    overflow: hidden;
+    container-name: student360-card;
+    container-type: inline-size;
+    border: 1px solid #dbe4f0;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+}
+
+[data-student360-card] > header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 82% 10%, rgba(96, 165, 250, 0.28), transparent 36%),
+        radial-gradient(ellipse at 5% 100%, rgba(129, 140, 248, 0.18), transparent 38%),
+        linear-gradient(118deg, #0b1836 0%, #122c5c 54%, #174a83 100%);
+}
+
+[data-student360-card] > header::before,
+[data-student360-card] > header::after {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    content: "";
+}
+
+[data-student360-card] > header::before {
+    inset: 0;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.08), transparent 44%);
+}
+
+[data-student360-card] > header::after {
+    top: -110px;
+    right: 9%;
+    width: 270px;
+    height: 270px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 50%;
+    box-shadow: 0 0 0 28px rgba(255, 255, 255, 0.025), 0 0 0 58px rgba(255, 255, 255, 0.018);
+}
+
+[data-student360-hero-main] {
+    align-items: center;
+}
+
+[data-student360-avatar] {
+    display: grid;
+    width: 62px;
+    height: 62px;
+    flex: 0 0 62px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.56);
+    border-radius: 50%;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 22px rgba(2, 8, 23, 0.2);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    backdrop-filter: blur(12px);
+}
+
+[data-student360-card] > header h2 {
+    letter-spacing: -0.025em;
+}
+
+[data-student360-meta] {
+    gap: 8px;
+}
+
+[data-student360-meta] > span {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.105);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    letter-spacing: 0.015em;
+    max-width: 100%;
+    white-space: nowrap;
+    backdrop-filter: blur(12px);
+}
+
+[data-student360-pdf],
+#student360EditButton {
+    min-height: 42px;
+    border-radius: 12px;
+    transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+[data-student360-pdf] {
+    border-color: rgba(255, 255, 255, 0.62);
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(12px);
+}
+
+#student360EditButton {
+    border: 1px solid rgba(255, 255, 255, 0.52);
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 5px 16px rgba(2, 8, 23, 0.14);
+    backdrop-filter: blur(12px);
+}
+
+[data-student360-pdf]:hover,
+#student360EditButton:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(2, 8, 23, 0.2);
+}
+
+[data-student360-kpis] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+    gap: 12px;
+    border-color: #e8edf5;
+    background: linear-gradient(180deg, #f8fafc, #f3f6fb);
+}
+
+[data-student360-kpi] {
+    position: relative;
+    min-height: 104px;
+    overflow: hidden;
+    border: 1px solid #e5eaf2;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease;
+}
+
+[data-student360-kpi]::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 3px;
+    background: var(--student360-accent, #2563eb);
+    content: "";
+}
+
+[data-student360-kpi]:hover {
+    transform: translateY(-2px);
+    border-color: #d3ddeb;
+    box-shadow: 0 9px 20px rgba(15, 23, 42, 0.09);
+}
+
+[data-student360-kpi] > span:first-child {
+    color: #64748b;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+}
+
+[data-student360-kpi] strong {
+    margin-top: 9px;
+    color: #0f172a;
+    font-size: 17px;
+    line-height: 1.25;
+}
+
+[data-student360-kpi][data-accent="blue"] { --student360-accent: #3b82f6; }
+[data-student360-kpi][data-accent="emerald"] { --student360-accent: #10b981; }
+[data-student360-kpi][data-accent="amber"] { --student360-accent: #f59e0b; }
+[data-student360-kpi][data-accent="red"] { --student360-accent: #ef4444; }
+[data-student360-kpi][data-accent="violet"] { --student360-accent: #8b5cf6; }
+
+[data-student360-kpi][data-accent="red"] strong,
+[data-student360-kpi][data-accent="amber"] strong {
+    color: #9a3412;
+}
+
+[data-student360-semester-summary] {
+    padding: 18px 20px 20px;
+}
+
+[data-student360-semester-summary] > div:last-child {
+    max-width: 740px;
+    margin-inline: auto;
+    border-color: #e2e8f0;
+    background: #fff;
+}
+
+[data-student360-semester-summary] table {
+    table-layout: fixed;
+}
+
+[data-student360-semester-summary] thead {
+    background: #eef3fa;
+}
+
+[data-student360-semester-summary] th,
+[data-student360-semester-summary] td {
+    padding: 9px 14px;
+    border-color: #e8edf4;
+}
+
+[data-student360-semester-summary] tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+[data-student360-sgpa-pill] {
+    display: inline-flex;
+    min-width: 48px;
+    justify-content: center;
+    padding: 3px 9px;
+    border: 1px solid #dbeafe;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+[data-student360-sgpa-pill][data-empty="true"] {
+    border-color: transparent;
+    background: transparent;
+    color: #94a3b8;
+}
+
+[data-student360-backlog] {
+    min-width: 66px;
+    justify-content: center;
+    border: 1px solid #bbf7d0;
+    background: #ecfdf5;
+    color: #047857;
+}
+
+[data-student360-backlog][data-status="active"] {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+[data-student360-backlog][data-status="unknown"] {
+    border-color: #e2e8f0;
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+[data-student360-card] > nav[role="tablist"] {
+    gap: 7px;
+    border: 1px solid #e2e8f0;
+    border-radius: 15px;
+    background: #f1f5f9;
+    padding: 7px;
+}
+
+[data-student360-tab] {
+    min-height: 38px;
+    flex: 1 1 auto;
+    border-color: transparent;
+    border-radius: 10px;
+    padding: 9px 13px;
+    color: #475569;
+    line-height: 1.25;
+    transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+[data-student360-tab]:hover {
+    transform: translateY(-1px);
+    border-color: #cbd5e1;
+    background: #fff;
+    color: #1e3a8a;
+}
+
+[data-student360-tab][aria-selected="true"] {
+    border-color: #315fc2;
+    background: linear-gradient(135deg, #1e40af, #2563eb 62%, #3b82f6);
+    color: #fff;
+    box-shadow: 0 4px 11px rgba(37, 99, 235, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.17);
+}
+
+[data-student360-panel] [data-student360-field-card],
+[data-student360-panel] [data-student360-detail-card],
+[data-student360-panel] article {
+    border-color: #e2e8f0;
+    border-radius: 13px;
+    background: #f8fafc;
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+[data-student360-panel] [data-student360-detail-card] {
+    background: #fff;
+}
+
+[data-student360-panel] [data-student360-field-card]:hover,
+[data-student360-panel] [data-student360-detail-card]:hover,
+[data-student360-panel] article:hover {
+    transform: translateY(-1px);
+    border-color: #bfcee2 !important;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.055);
+}
+
+[data-student360-panel] dt {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+}
+
+[data-student360-panel] dd {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+[data-student360-panel] h4 {
+    color: #0f172a;
+}
+
+[data-student360-panel] [data-student360-subject-semester] {
+    min-width: 112px;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+@media (max-width: 640px) {
+    [data-student360-card] > header > div {
+        align-items: flex-start;
+    }
+
+    [data-student360-avatar] {
+        width: 50px;
+        height: 50px;
+        flex-basis: 50px;
+        font-size: 15px;
+    }
+
+    [data-student360-card] > header [data-student360-pdf],
+    [data-student360-card] > header #student360EditButton {
+        flex: 1 1 145px;
+        justify-content: center;
+    }
+
+    [data-student360-card] > nav[role="tablist"] {
+        margin-inline: 12px;
+    }
+
+    [data-student360-semester-summary] {
+        padding: 14px 12px 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-student360-card] *,
+    [data-student360-card] *::before,
+    [data-student360-card] *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+#student360Card,
+#pfMine,
+[data-student360-card],
+[data-student360-card] > header,
+[data-student360-hero-main],
+[data-student360-kpis],
+[data-student360-semester-summary],
+[data-student360-panel] {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+[data-student360-card] > header > div {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    overflow-x: clip;
+}
+
+[data-student360-hero-main] {
+    gap: 12px;
+    flex: 1 1 320px;
+}
+
+[data-student360-hero-main] h2 {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+[data-student360-hero-main] > div {
+    min-width: 0;
+    max-width: 100%;
+}
+
+[data-student360-hero-main] > div > p:first-of-type {
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-student360-card] > header > div > div:last-child {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+[data-student360-card] > header [data-student360-pdf],
+[data-student360-card] > header #student360EditButton {
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 0 auto;
+    padding: 9px 12px;
+    white-space: nowrap;
+}
+
+[data-student360-kpis] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+
+[data-student360-semester-summary] > div:last-child {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+[data-student360-semester-summary] div.overflow-x-auto {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+[data-student360-semester-summary] table {
+    width: 100%;
+    min-width: 320px;
+}
+
+[data-student360-semester-summary] th:first-child,
+[data-student360-semester-summary] td:first-child {
+    width: 40%;
+}
+
+[data-student360-semester-summary] th:nth-child(2),
+[data-student360-semester-summary] td:nth-child(2),
+[data-student360-semester-summary] th:nth-child(3),
+[data-student360-semester-summary] td:nth-child(3) {
+    width: 30%;
+}
+
+[data-student360-card] > nav[role="tablist"] {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+
+[data-student360-tab] {
+    min-width: max-content;
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+    [data-student360-card] > header {
+        padding: 18px;
+    }
+
+    [data-student360-card] > header > div {
+        align-items: flex-start;
+    }
+
+    [data-student360-hero-main] {
+        flex-basis: 280px;
+    }
+
+    [data-student360-card] > nav[role="tablist"] {
+        margin-right: 12px;
+        margin-left: 12px;
+    }
+}
+
+@media (max-width: 520px) {
+    [data-student360-card] > header {
+        padding: 16px 14px;
+    }
+
+    [data-student360-hero-main] {
+        flex-basis: 100%;
+    }
+
+    [data-student360-card] > header > div > div:last-child {
+        width: 100%;
+    }
+
+    [data-student360-kpis] {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    }
+}
+
+@container student360-card (max-width: 700px) {
+    [data-student360-card] > header > div {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    [data-student360-hero-main] {
+        width: 100%;
+        flex: 1 1 auto;
+    }
+
+    [data-student360-card] > header > div > div:last-child {
+        width: 100%;
+    }
+}
+
+[data-student360-subject-mark-row] {
+    min-width: 0;
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+[data-student360-subject-mark-row] input {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-student360-subject-fraction] {
+    min-height: 16px;
+    color: #1d4ed8;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-student360-subject-over-max]:not([hidden]) {
+    display: block;
+    padding: 5px 7px;
+    border: 1px solid #fde68a;
+    border-radius: 7px;
+    background: #fffbeb;
+}
+
+[data-student360-auto-internal] {
+    transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+[data-student360-auto-internal]:hover {
+    transform: translateY(-1px);
+    border-color: #93c5fd;
+    background: #dbeafe;
+}

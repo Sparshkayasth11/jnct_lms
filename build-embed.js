@@ -6,6 +6,18 @@ const path = require('node:path');
 const root = __dirname;
 const sourcePath = path.join(root, 'index.html');
 const outputPath = path.join(root, 'jnct-lms-google-site-embed.html');
+const requiredCertificateStylesheets = [
+    'css/certificate.css',
+    'css/certificate-ui.css',
+    'css/course-completion-certificate.css',
+    'css/achievement-certificate.css'
+];
+const requiredCertificateAssets = [
+    'assets/AICTC.webp',
+    'assets/NBA.png',
+    'assets/jnct-banner-logo.webp',
+    'assets/jnct-watermark-emblem.webp'
+];
 
 const mimeTypes = {
     '.avif': 'image/avif',
@@ -90,7 +102,10 @@ function replaceLocalAssetUrls(css, cssPath, resourceDataUrls) {
 }
 
 function replaceBundledReferencesInScript(script, resourceDataUrls) {
-    return script.replace(/(["'`])((?:\.\/)?(?:assets|css)\/[^"'`]+)\1/g, (match, quote, reference) => {
+    return script.replace(/(["'`])((?:\.\/)?(?:assets|css)\/[^"'`]+)\1/g, (match, quote, reference, offset) => {
+        if (script.slice(0, offset).endsWith('data-bundle-source=')) {
+            return match;
+        }
         const bundlePath = path.posix.normalize(reference.replace(/^\.\//, ''));
         const dataUrl = resourceDataUrls.get(bundlePath);
         return dataUrl ? `${quote}${dataUrl}${quote}` : match;
@@ -118,7 +133,7 @@ function inlineStylesheets(html, resourceDataUrls, bundledStylesheets) {
     });
 }
 
-function inlineScripts(html, resourceDataUrls, bundledScripts) {
+function inlineScripts(html, resourceDataUrls, bundledScripts, certificateUiCss) {
     return html.replace(/<script\b[\s\S]*?<\/script\s*>/gi, block => {
         const openingTag = /^<script\b[^>]*>/i.exec(block);
         const src = openingTag && /\bsrc\s*=\s*(["'])(.*?)\1/i.exec(openingTag[0]);
@@ -134,6 +149,36 @@ function inlineScripts(html, resourceDataUrls, bundledScripts) {
         const bundlePath = toPosixPath(path.relative(root, filePath));
         let script = fs.readFileSync(filePath, 'utf8');
         script = replaceBundledReferencesInScript(script, resourceDataUrls);
+        if (bundlePath === 'js/certificates.js') {
+            const printGeneratorCount = (script.match(/function openCertificatePrintWindow\s*\(/g) || []).length;
+            const printTemplateCount = (script.match(/const markup = '<!doctype html>/g) || []).length;
+            if (printGeneratorCount !== 1 || printTemplateCount !== 1) {
+                throw new Error('The certificate script must contain exactly one print-window generator and HTML template.');
+            }
+            if (/<b>\s*33\s*<sup>\s*rd\s*<\/sup>\s*<\/b>/i.test(script)) {
+                throw new Error('The certificate header must not include the legacy accreditation badge.');
+            }
+            const placeholder = "'__JNCT_CERTIFICATE_UI_CSS__'";
+            const placeholderCount = script.split(placeholder).length - 1;
+            if (placeholderCount !== 1) {
+                throw new Error('Certificate print stylesheet placeholder must appear exactly once in js/certificates.js.');
+            }
+            script = script.replace(placeholder, JSON.stringify(certificateUiCss));
+            const bundledFlag = 'const certificateUiCssIsBundled = false;';
+            if (script.split(bundledFlag).length - 1 !== 1) {
+                throw new Error('Certificate print stylesheet bundle flag must appear exactly once in js/certificates.js.');
+            }
+            script = script.replace(bundledFlag, 'const certificateUiCssIsBundled = true;');
+            const missingPrintAssets = requiredCertificateAssets.filter(asset =>
+                !resourceDataUrls.get(asset) || !script.includes(resourceDataUrls.get(asset))
+            );
+            if (missingPrintAssets.length) {
+                throw new Error(`Certificate print generator is missing inlined assets: ${missingPrintAssets.join(', ')}`);
+            }
+            if (!script.includes(JSON.stringify(certificateUiCss))) {
+                throw new Error('Certificate print generator is missing the inlined certificate-ui.css rules.');
+            }
+        }
         script = script.replace(/<\/script/gi, '<\\/script');
 
         const type = /\btype\s*=\s*(["'])(.*?)\1/i.exec(openingTag[0]);
@@ -169,6 +214,18 @@ function build() {
     const bundledScripts = new Set();
     let html = fs.readFileSync(sourcePath, 'utf8');
     html = inlineStylesheets(html, resourceDataUrls, bundledStylesheets);
+    const missingCertificateStylesheets = requiredCertificateStylesheets.filter(file =>
+        !bundledStylesheets.has(file)
+    );
+    if (missingCertificateStylesheets.length) {
+        throw new Error(`Certificate stylesheets must be linked separately in index.html: ${missingCertificateStylesheets.join(', ')}`);
+    }
+    const duplicatedCertificateStylesheets = requiredCertificateStylesheets.filter(file =>
+        html.split(`<style data-bundle-source="${escapeAttribute(file)}"`).length - 1 !== 1
+    );
+    if (duplicatedCertificateStylesheets.length) {
+        throw new Error(`Certificate stylesheets must each have their own style block: ${duplicatedCertificateStylesheets.join(', ')}`);
+    }
 
     html = html.replace(/\b(src|href|poster)\s*=\s*(["'])(assets\/[^"']+)\2/gi, (match, attribute, quote, reference) => {
         const bundlePath = path.posix.normalize(reference);
@@ -179,9 +236,30 @@ function build() {
         return `${attribute}=${quote}${dataUrl}${quote}`;
     });
 
-    html = inlineScripts(html, resourceDataUrls, bundledScripts);
+    const certificateUiCssPath = path.join(root, 'css', 'certificate-ui.css');
+    const certificateUiCss = replaceLocalAssetUrls(
+        fs.readFileSync(certificateUiCssPath, 'utf8'),
+        certificateUiCssPath,
+        resourceDataUrls
+    );
+    const unscopedAchievementRules = certificateUiCss.match(
+        /(?:^|,)\s*\.achievement-[\w-]+/g
+    ) || [];
+    if (unscopedAchievementRules.length
+        || !certificateUiCss.includes('.certificate-preview-frame.cert-ui-frame')
+        || !certificateUiCss.includes('.cert-ui-frame .achievement-paper')) {
+        throw new Error('Certificate preview and print styles must be scoped under .cert-ui-frame.');
+    }
+    html = inlineScripts(html, resourceDataUrls, bundledScripts, certificateUiCss);
     assertAllFilesBundled(path.join(root, 'css'), '.css', bundledStylesheets, 'CSS');
     assertAllFilesBundled(path.join(root, 'js'), '.js', bundledScripts, 'JavaScript');
+    const missingCertificateAssets = requiredCertificateAssets.filter(file => {
+        const dataUrl = resourceDataUrls.get(file);
+        return !dataUrl || !html.includes(dataUrl);
+    });
+    if (missingCertificateAssets.length) {
+        throw new Error(`Certificate assets must be inlined in the embed: ${missingCertificateAssets.join(', ')}`);
+    }
 
     const remainingLocalReferences = html.match(/(?:src|href)\s*=\s*["'](?:css|js|assets)\//gi);
     if (remainingLocalReferences) {
