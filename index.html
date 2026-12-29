@@ -144,7 +144,7 @@
             </div>
             <div class="home-info-row">
                 <span class="home-info-label">EXTERNAL &amp; INFO</span>
-                <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="home-info-link"><i class="fab fa-instagram" aria-hidden="true"></i> Instagram <i class="fas fa-arrow-up-right-from-square home-external-icon" aria-hidden="true"></i></a>
+                <a id="homeInstagramLink" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="home-info-link"><i class="fab fa-instagram" aria-hidden="true"></i> <span id="homeInstagramLabel">Instagram</span> <i class="fas fa-arrow-up-right-from-square home-external-icon" aria-hidden="true"></i></a>
                 <button type="button" class="home-info-link" onclick="showHomeLanding();document.getElementById('aboutDepartment').scrollIntoView({behavior:'smooth'})"><i class="fas fa-circle-info" aria-hidden="true"></i> About Dept</button>
             </div>
         </section>
@@ -305,6 +305,7 @@
                         <button type="button" class="nav-btn" data-desktop-portal-tab="training-placement" onclick="showDesktopPortalTab('training-placement')"><i class="fas fa-briefcase w-6"></i> T &amp; P</button>
                         <button type="button" class="nav-btn" data-desktop-portal-tab="co-po-pso" onclick="showDesktopPortalTab('co-po-pso')"><i class="fas fa-chart-pie w-6"></i> CO-PO-PSO</button>
                         <button type="button" class="nav-btn" data-desktop-portal-tab="sdg" onclick="showDesktopPortalTab('sdg')"><i class="fas fa-earth-asia w-6"></i> SDG</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="instagram" onclick="showDesktopPortalTab('instagram')"><i class="fab fa-instagram w-6"></i> Instagram</button>
                     </div>
                 </div>
             </div>
@@ -326,7 +327,7 @@
                 <div id="welcomePanel" class="text-center py-16 text-gray-500"><i class="fas fa-shield-alt text-5xl mb-4 text-gray-300"></i><p class="text-lg">Authentication Successful. Select an action from the menu.</p></div>
 
                 <div id="desktopPortalManagerPanel" class="hidden">
-                    <section class="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4 md:p-6">
+                    <section id="desktopPortalContentFormSection" class="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4 md:p-6">
                         <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 class="text-lg font-extrabold text-blue-950">Add or Edit Portal Content</h2>
@@ -365,12 +366,34 @@
                             </div>
                         </form>
                     </section>
-                    <section class="rounded-xl border border-gray-200 bg-white p-4 md:p-6">
+                    <section id="desktopPortalItemsSection" class="rounded-xl border border-gray-200 bg-white p-4 md:p-6">
                         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <div><h2 class="text-lg font-extrabold text-gray-800">Uploaded Items</h2><p id="desktopPortalItemsCount" class="mt-1 text-sm text-gray-500"></p></div>
                             <button type="button" onclick="showDesktopPortalTab(desktopPortalActiveTab, true)" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700"><i class="fas fa-sync-alt mr-1"></i> Refresh</button>
                         </div>
                         <div id="desktopPortalItems" class="space-y-3" aria-live="polite"></div>
+                    </section>
+                    <section id="desktopInstagramSettings" class="hidden rounded-xl border border-pink-200 bg-pink-50 p-4 md:p-6">
+                        <h2 class="text-lg font-extrabold text-pink-950"><i class="fab fa-instagram mr-2" aria-hidden="true"></i>Home Instagram Link</h2>
+                        <p class="mt-1 mb-4 text-sm text-pink-900">Update the Instagram link shown under EXTERNAL &amp; INFO on the Home page.</p>
+                        <form id="desktopInstagramForm" onsubmit="saveDesktopInstagramConfig(event)" class="space-y-4">
+                            <label class="block text-sm font-bold text-gray-700">Instagram profile or page URL *
+                                <input id="desktopInstagramUrl" type="url" required pattern="https?://.+" maxlength="500"
+                                    class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal"
+                                    placeholder="https://www.instagram.com/your-page">
+                            </label>
+                            <label class="block text-sm font-bold text-gray-700">Display label / handle <span class="font-normal text-gray-500">(optional)</span>
+                                <input id="desktopInstagramLabel" type="text" maxlength="80"
+                                    class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal"
+                                    placeholder="@your-page">
+                            </label>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button id="desktopInstagramSave" type="submit" class="rounded-lg bg-pink-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-pink-800">
+                                    <i class="fas fa-save mr-1" aria-hidden="true"></i> Save Changes
+                                </button>
+                                <p id="desktopInstagramMessage" class="text-sm font-semibold text-gray-600" role="status" aria-live="polite"></p>
+                            </div>
+                        </form>
                     </section>
                 </div>
 
@@ -386,17 +409,125 @@
                 </div>
 
                 <div id="adminPanel" class="hidden">
+                    <div id="adminToolsLoading" class="hidden mb-4 text-sm font-semibold text-purple-700" role="status" aria-live="polite">
+                        <i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>Loading HOD &amp; Admin tools...
+                    </div>
                     <div class="bg-purple-50 p-6 rounded-lg border border-purple-100 mb-8">
                         <h3 class="font-bold text-lg text-purple-900 mb-4"><i class="fas fa-plus-circle mr-2"></i>Assign Subject to Faculty</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <select id="assign-email" class="p-2 border rounded w-full"><option value="">Select Faculty...</option></select>
-                            <select id="assign-sem" class="p-2 border rounded w-full"></select>
-                            <input type="text" id="assign-code" maxlength="20" class="p-2 border rounded uppercase" placeholder="Subject Code (e.g. AL405)">
-                            <input type="text" id="assign-name" maxlength="100" class="p-2 border rounded" placeholder="Subject Name">
+                        <div class="box-border flex max-w-full flex-wrap items-center gap-[10px] overflow-visible">
+                            <label class="box-border min-w-[190px] flex-[1_1_210px]">
+                                <span class="sr-only">Faculty</span>
+                                <select id="assign-email" class="h-10 w-full rounded border bg-white px-3"><option value="">Select Faculty...</option></select>
+                            </label>
+                            <label class="box-border w-[132px] min-w-[132px] max-w-[160px] flex-[0_0_132px]">
+                                <span class="sr-only">Semester</span>
+                                <select id="assign-sem" class="h-10 min-w-[132px] w-full shrink-0 whitespace-nowrap rounded border bg-white px-3"></select>
+                            </label>
+                            <div class="box-border min-w-[190px] flex-[1_1_220px]">
+                                <label for="assign-subject" class="sr-only">Select subject</label>
+                                <select id="assign-subject" class="h-10 w-full rounded border bg-white px-3" disabled>
+                                    <option value="">Select Faculty and Semester first...</option>
+                                </select>
+                                <button id="assign-custom-toggle" type="button"
+                                    class="mt-1 hidden text-sm font-bold text-purple-700 hover:underline">
+                                    Enter a custom subject
+                                </button>
+                                <div id="assign-custom-fields" class="mt-2 hidden grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    <input type="text" id="assign-code" maxlength="20"
+                                        class="rounded border p-2 uppercase" placeholder="Subject Code">
+                                    <input type="text" id="assign-name" maxlength="100"
+                                        class="rounded border p-2" placeholder="Subject Name">
+                                </div>
+                            </div>
+                            <button id="assign-btn" onclick="submitAssignment()" class="h-10 w-auto shrink-0 whitespace-nowrap rounded bg-purple-600 px-6 font-bold text-white hover:bg-purple-700">Assign Subject</button>
                         </div>
-                        <button id="assign-btn" onclick="submitAssignment()" class="mt-4 bg-purple-600 text-white px-6 py-2 rounded font-bold hover:bg-purple-700 w-full md:w-auto">Assign Subject</button>
-                        <span id="assign-msg" class="text-sm font-bold ml-4"></span>
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <button id="new-subject-toggle" type="button" class="text-sm font-bold text-purple-700 hover:underline" aria-expanded="false" aria-controls="new-subject-panel">+ Add New Subject</button>
+                            <span id="assign-msg" class="text-sm font-bold" role="status" aria-live="polite"></span>
+                        </div>
+                        <form id="new-subject-panel" class="mt-3 hidden rounded-lg border border-purple-200 bg-white p-3">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_2fr_150px_auto] sm:items-end">
+                                <label class="text-xs font-semibold text-gray-700">Subject Code
+                                    <input id="new-subject-code" type="text" maxlength="20" required class="mt-1 h-10 w-full rounded border px-3 uppercase">
+                                </label>
+                                <label class="text-xs font-semibold text-gray-700">Subject Name
+                                    <input id="new-subject-name" type="text" maxlength="100" required class="mt-1 h-10 w-full rounded border px-3">
+                                </label>
+                                <label class="text-xs font-semibold text-gray-700">Semester
+                                    <select id="new-subject-sem" required class="mt-1 h-10 w-full rounded border bg-white px-3">
+                                        <option value="">Select...</option>
+                                        <option value="1">Semester 1</option><option value="2">Semester 2</option>
+                                        <option value="3">Semester 3</option><option value="4">Semester 4</option>
+                                        <option value="5">Semester 5</option><option value="6">Semester 6</option>
+                                        <option value="7">Semester 7</option><option value="8">Semester 8</option>
+                                    </select>
+                                </label>
+                                <button id="new-subject-save" type="submit" class="h-10 rounded bg-purple-600 px-4 font-bold text-white hover:bg-purple-700">Save Subject</button>
+                            </div>
+                            <p id="new-subject-msg" class="mt-2 text-sm font-semibold" role="status" aria-live="polite"></p>
+                        </form>
                     </div>
+
+                    <section class="box-border mb-8 max-w-full rounded-lg border border-purple-100 bg-white p-4 sm:p-6">
+                        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                            <h3 class="text-lg font-bold text-purple-900"><i class="fas fa-list-alt mr-2"></i>Assigned Subjects Overview</h3>
+                            <div class="box-border flex max-w-full flex-wrap items-center gap-[10px] overflow-visible">
+                                <label class="min-w-[130px] flex-[0_0_150px]">
+                                    <span class="sr-only">Filter assignments by semester</span>
+                                    <select id="subjectAssignmentsSemester" class="h-10 w-full rounded border bg-white px-3">
+                                        <option value="all">All Semesters</option>
+                                        <option value="1">Semester 1</option><option value="2">Semester 2</option>
+                                        <option value="3">Semester 3</option><option value="4">Semester 4</option>
+                                        <option value="5">Semester 5</option><option value="6">Semester 6</option>
+                                        <option value="7">Semester 7</option><option value="8">Semester 8</option>
+                                    </select>
+                                </label>
+                                <label class="min-w-[190px] flex-[1_1_240px]">
+                                    <span class="sr-only">Search subject assignments</span>
+                                    <input id="subjectAssignmentsSearch" type="search" autocomplete="off"
+                                        placeholder="Search code, subject, or faculty"
+                                        class="h-10 w-full rounded border px-3">
+                                </label>
+                                <button id="subjectAssignmentsRefresh" type="button"
+                                    class="h-10 shrink-0 whitespace-nowrap rounded border border-purple-200 bg-purple-50 px-4 font-bold text-purple-800 hover:bg-purple-100">
+                                    <i class="fas fa-sync-alt mr-1" aria-hidden="true"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                        <p id="subjectAssignmentsStatus" class="mb-3 text-sm text-slate-600" role="status" aria-live="polite"></p>
+                        <div class="max-w-full overflow-x-auto rounded border border-slate-200">
+                            <table class="min-w-full text-left text-sm">
+                                <thead class="bg-purple-50 text-xs uppercase text-purple-900">
+                                    <tr>
+                                        <th class="whitespace-nowrap p-3">Semester</th>
+                                        <th class="whitespace-nowrap p-3">Subject Code</th>
+                                        <th class="p-3">Subject Name</th>
+                                        <th class="p-3">Faculty</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="subjectAssignmentsBody" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="semesterPromotionCard" class="mb-8 rounded-lg border border-indigo-200 bg-indigo-50 p-4 sm:p-6">
+                        <h3 class="mb-2 text-lg font-bold text-indigo-900"><i class="fas fa-level-up-alt mr-2" aria-hidden="true"></i>Promote Semesters</h3>
+                        <p class="mb-4 text-sm text-indigo-800">Preview roster counts before moving students in Students_DB. Historical performance, internship, and project rows are not changed.</p>
+                        <label class="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-900">
+                            <input id="semesterPromotionGraduate8" type="checkbox" class="rounded border-indigo-300">
+                            Promote Semester 8 students to Graduated
+                        </label>
+                        <div class="flex flex-wrap gap-3">
+                            <button id="semesterPromotionPreview" type="button" class="rounded bg-white px-4 py-2 font-bold text-indigo-800 border border-indigo-300 hover:bg-indigo-100">
+                                Preview Promotion
+                            </button>
+                            <button id="semesterPromotionConfirm" type="button" disabled class="rounded bg-indigo-700 px-4 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 hover:bg-indigo-800">
+                                Confirm &amp; Promote
+                            </button>
+                        </div>
+                        <p id="semesterPromotionSummary" class="mt-4 whitespace-pre-line text-sm text-indigo-950" role="status" aria-live="polite">Preview the student counts before confirming.</p>
+                        <p id="semesterPromotionMessage" class="mt-2 text-sm font-semibold" role="status" aria-live="polite"></p>
+                    </section>
 
                     <div class="bg-amber-50 p-6 rounded-lg border border-amber-200 mb-8">
                         <h3 class="font-bold text-lg text-amber-900 mb-1"><i class="fas fa-user-tie mr-2"></i>Assign Mentor to Semester</h3>
@@ -604,13 +735,21 @@
                         <div class="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Internship and project records">
                             <button id="mentorInternshipProjectInternshipTab" type="button" role="tab"
                                 aria-selected="true" onclick="setMentorInternshipProjectTab('internship')"
-                                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">Internship</button>
+                                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">
+                                <span>Internship</span>
+                                <span id="mentorInternshipProjectInternshipLockedBadge" class="ml-1 hidden text-xs"><i class="fas fa-lock" aria-hidden="true"></i> Not assigned</span>
+                            </button>
                             <button id="mentorInternshipProjectProjectsTab" type="button" role="tab"
                                 aria-selected="false" onclick="setMentorInternshipProjectTab('projects')"
-                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">Projects</button>
+                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">
+                                <span>Projects</span>
+                                <span id="mentorInternshipProjectProjectsLockedBadge" class="ml-1 hidden text-xs"><i class="fas fa-lock" aria-hidden="true"></i> Not assigned</span>
+                            </button>
                         </div>
+                        <p id="mentorInternshipProjectAccessMessage" class="mb-3 hidden text-sm font-semibold text-amber-800" role="status" aria-live="polite"></p>
                         <div id="mentorInternshipProjectGroupBar" class="mb-3 hidden rounded-lg border border-blue-200 bg-blue-50 p-3">
                             <h3 class="mb-2 text-sm font-extrabold text-slate-800">+ Create / Assign Group</h3>
+                            <p id="mentorInternshipProjectGroupPrompt" class="mb-2 text-xs font-semibold text-blue-900" role="status" aria-live="polite"></p>
                             <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
                                 <div class="min-w-0">
                                     <label for="mentorInternshipProjectGroupId" class="text-xs font-bold text-slate-600">Group ID</label>
@@ -690,6 +829,7 @@
                             <span id="mentorInternshipProjectUnsaved" class="hidden rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800" aria-live="polite"></span>
                         </div>
                         <p id="mentorInternshipProjectMessage" class="mb-3 text-sm text-slate-600" role="status" aria-live="polite"></p>
+                        <div id="mentorInternshipProjectAssignedSubjects" class="hidden mb-3"></div>
                         <div id="mentorInternshipProjectProjectFilters" class="mb-2 hidden flex-wrap items-center gap-2">
                             <label for="mentorInternshipProjectProjectFilter" class="text-xs font-bold text-slate-600">Filter Projects</label>
                             <select id="mentorInternshipProjectProjectFilter"

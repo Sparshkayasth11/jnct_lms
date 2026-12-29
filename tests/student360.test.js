@@ -228,9 +228,9 @@ test('searchStudent360 reads current master edits and enriches certificates and 
     const refreshed = backend.context.searchStudent360('manual sheet', { role: 'HOD' });
     assert.equal(JSON.parse(refreshed.records[0].Subjects_Performance_JSON)['5'][0].Subject_Code, 'CS502');
     const facultyResult = backend.context.searchStudent360('manual sheet', {
-        role: 'FACULTY',
-        semesters: ['5']
+        role: 'FACULTY'
     });
+    assert.equal(facultyResult.records.length, 1);
     assert.equal(facultyResult.records[0].Aadhaar_No, '************');
     assert.equal(facultyResult.records[0].PAN_No, '**********');
 
@@ -319,7 +319,8 @@ test('saveStudent360Section upserts fields and records audit metadata without al
     const facultyUpdate = backend.context.saveStudent360Section({
         enrollment: 'S1001',
         fields: { Dream_Company: 'Example Corp' }
-    }, { role: 'FACULTY', semesters: ['5'] });
+    }, { role: 'FACULTY', semesters: [] });
+    assert.equal(facultyUpdate.record.Dream_Company, 'Example Corp');
     assert.equal(facultyUpdate.record.Aadhaar_No, '************');
     assert.equal(facultyUpdate.record.PAN_No, '**********');
 
@@ -338,11 +339,11 @@ test('saveStudent360Section upserts fields and records audit metadata without al
     assert.throws(() => backend.context.saveStudent360Section({
         enrollment: 'S1001',
         fields: { Name: 'Unauthorized' }
-    }, { role: 'STUDENT' }), /not authorized/i);
+    }, { role: 'STUDENT' }), /Only Faculty, HOD, or Admin/i);
     assert.throws(() => backend.context.saveStudent360Section({
         enrollment: 'S1001',
         fields: { PAN_No: 'ABCDE1234F' }
-    }, { role: 'FACULTY', semesters: ['5'] }), /HOD\/Admin/i);
+    }, { role: 'FACULTY', semesters: [] }), /HOD\/Admin/i);
 });
 
 test('legacy getStudentProfile response masks government IDs for faculty', () => {
@@ -360,6 +361,73 @@ test('legacy getStudentProfile response masks government IDs for faculty', () =>
     });
     assert.equal(response.values.Aadhaar_No, '************');
     assert.equal(response.values.PAN_No, '**********');
+});
+
+test('Faculty can search and load student profiles without mentor-semester assignment', () => {
+    const backend = createBackend([
+        { EnrollmentNo: 'S1001', Name: 'Ada Student', Semester: '5' }
+    ]);
+    const master = backend.context.ensureStudent360Sheets();
+    const headers = Array.from(master.values[0]);
+    master.appendRow(headers.map(header => ({
+        Enrollment_No: 'S1001',
+        Name: 'Ada Student',
+        Current_Sem: '5',
+        Aadhaar_No: '123412341234',
+        PAN_No: 'ABCDE1234F'
+    }[header] || '')));
+
+    const faculty = { role: 'FACULTY', name: 'Course Faculty', semesters: [] };
+    const search = backend.context.searchStudent360('S1001', faculty);
+    assert.equal(search.records.length, 1);
+    assert.equal(search.records[0].Name, 'Ada Student');
+    assert.equal(search.records[0].Aadhaar_No, '************');
+    assert.equal(search.records[0].PAN_No, '**********');
+
+    backend.context.studentProfileForClient_ = () => ({
+        enr: 'S1001',
+        sem: '5',
+        values: {},
+        meta: []
+    });
+    const profile = backend.context.dispatchAction_('getStudentProfile', {
+        enr: 'S1001'
+    }, faculty);
+    assert.equal(profile.enr, 'S1001');
+});
+
+test('Student Profiles navigation is enabled for Faculty, HOD, and Admin only', () => {
+    const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+    const declaration = app.match(/function staffProfilesAvailableToRole\(role\) \{[\s\S]*?\n\}/);
+    assert.ok(declaration);
+    const context = {};
+    vm.createContext(context);
+    vm.runInContext(declaration[0] +
+        '\nthis.available = staffProfilesAvailableToRole;', context);
+    assert.equal(context.available('FACULTY'), true);
+    assert.equal(context.available('HOD'), true);
+    assert.equal(context.available('ADMIN'), true);
+    assert.equal(context.available('STUDENT'), false);
+    assert.match(app, /async function showStaffProfiles\(force\) \{[\s\S]*?role !== 'FACULTY'/);
+});
+
+test('Faculty can edit any displayed Student 360 profile, while students cannot', () => {
+    const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+    const declaration = app.match(/function student360CanEdit\(record\) \{[\s\S]*?\n\}/);
+    assert.ok(declaration);
+    const context = {
+        currentUser: { role: 'FACULTY' },
+        mentorSems: [],
+        isHodAdmin: () => false,
+        getUserRole: user => user.role
+    };
+    vm.createContext(context);
+    vm.runInContext(declaration[0] +
+        '\nthis.canEdit = student360CanEdit;', context);
+    assert.equal(context.canEdit({ Current_Sem: '7' }), true);
+    context.currentUser.role = 'STUDENT';
+    assert.equal(context.canEdit({ Current_Sem: '7' }), false);
+    assert.match(app, /student360CanEdit\(record\)[\s\S]*?Edit \/ Add Data/);
 });
 
 test('Student Profiles exposes search, organized Student 360 sections, and an edit form', () => {

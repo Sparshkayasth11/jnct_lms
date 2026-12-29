@@ -239,6 +239,13 @@ test('faculty read is assignment-scoped and includes roster entries with dynamic
     assert.ok(Array.from(response.editableColumns).includes('MST-1'));
     assert.ok(!Array.from(response.editableColumns).includes('Calculated'));
     assert.ok(!Array.from(response.editableColumns).includes('Enrollment No.'));
+
+    const mentorResponse = backend.getPerformance({
+        facultyEmail: faculty.email,
+        subjectCode: 'CS501',
+        semester: '5'
+    }, { role: 'Mentor', email: faculty.email, loginId: 'MTR1' });
+    assert.deepEqual(Array.from(mentorResponse.rows, row => row.enrollment), ['E100', 'E101']);
 });
 
 test('save updates only edited cells and appends new keyed rows without touching other columns', () => {
@@ -282,7 +289,7 @@ test('save updates only edited cells and appends new keyed rows without touching
     assert.deepEqual(backend.invalidateCalls, ['Student_Performance', 'Student_Performance']);
 });
 
-test('faculty cannot read or save another faculty subject; HOD can access all subjects', () => {
+test('faculty cannot read or save another faculty subject; HOD and ADMIN cannot access performance entry', () => {
     const backend = createBackend();
     assert.throws(() => backend.getPerformance({
         facultyEmail: faculty.email,
@@ -301,14 +308,118 @@ test('faculty cannot read or save another faculty subject; HOD can access all su
         rows: []
     }, faculty), /not assigned/);
     assert.throws(() => backend.getPerformance({}, { role: 'STUDENT', email: 'student@example.com' }),
-        /Only Faculty, HOD, or Admin/);
+        /Only Faculty or Mentors/);
 
-    const response = backend.getPerformance({ subjectCode: 'CS502', semester: '5' }, {
-        role: 'HOD',
-        email: 'hod@example.com'
+    ['HOD', 'ADMIN'].forEach(role => {
+        const manager = { role: role, email: role.toLowerCase() + '@example.com' };
+        assert.throws(() => backend.getPerformance({
+            subjectCode: 'CS502', semester: '5'
+        }, manager), /Only Faculty or Mentors/);
+        assert.throws(() => backend.savePerformance({
+            subjectCode: 'CS501', semester: '5', rows: []
+        }, manager), /Only Faculty or Mentors/);
     });
-    assert.deepEqual(Array.from(response.subjects, subject => subject.subjectCode), ['CS501', 'CS502']);
-    assert.equal(response.subject.subjectCode, 'CS502');
+});
+
+test('staff performance navigation hides the view for HOD/Admin and redirects direct calls to Student Profiles', async () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+    const navStart = source.indexOf('function setupStaffNav() {');
+    const navEnd = source.indexOf("\n$('fdpr-fac')", navStart);
+    const showStart = source.indexOf('async function showFacultyPerformance() {');
+    const showEnd = source.indexOf('\nfunction refreshFacultyPerformance()', showStart);
+    assert.ok(navStart >= 0 && navEnd > navStart && showEnd > showStart);
+    assert.match(source, /function staffProfilesAvailableToRole\(role\) \{[\s\S]*?'FACULTY', 'HOD', 'ADMIN'[\s\S]*?\}/);
+    assert.match(source, /if \(staffProfilesAvailableToRole\(role\)\) \{[\s\S]*?\$\('btnStaffProf'\)\.classList\.remove\('hidden'\)/);
+    const navCode = source.slice(navStart, navEnd);
+    const showCode = source.slice(showStart, showEnd);
+
+    ['HOD', 'ADMIN', 'FACULTY', 'MENTOR'].forEach(role => {
+        const elements = Object.create(null);
+        const element = id => elements[id] || (elements[id] = {
+            innerText: '',
+            classList: {
+                classes: new Set(),
+                add(name) { this.classes.add(name); },
+                remove(name) { this.classes.delete(name); },
+                contains(name) { return this.classes.has(name); },
+                toggle(name, force) {
+                    if (force) this.classes.add(name);
+                    else this.classes.delete(name);
+                }
+            }
+        });
+        const context = {
+            $: element,
+            fillSemSelect() {},
+            isHodAdmin: () => role === 'HOD' || role === 'ADMIN'
+        };
+        vm.createContext(context);
+        vm.runInContext(navCode, context);
+        context.setupStaffNav();
+        assert.equal(element('btnFacultyPerformance').classList.contains('hidden'),
+            role === 'HOD' || role === 'ADMIN', role + ' navigation visibility');
+    });
+
+    for (const role of ['HOD', 'ADMIN']) {
+        let redirected = false;
+        const context = {
+            isHodAdmin: () => true,
+            showStaffProfiles(force) {
+                assert.equal(force, false);
+                redirected = true;
+                return 'Student Profiles';
+            },
+            facultyPerformanceSaving: false,
+            facultyPerformanceRequestId: 0,
+            facultyPerformanceHasUnsavedChanges() {
+                assert.fail('manager view calls must redirect before checking editable state');
+            }
+        };
+        vm.createContext(context);
+        vm.runInContext(showCode, context);
+        assert.equal(await context.showFacultyPerformance(), 'Student Profiles', role);
+        assert.equal(redirected, true, role + ' direct access should redirect');
+    }
+
+    const facultyElements = Object.create(null);
+    const facultyElement = id => facultyElements[id] || (facultyElements[id] = {
+        classList: {
+            add() {}, remove() {}, contains() { return false; }
+        },
+        appendChild() {},
+        innerHTML: '',
+        innerText: '',
+        disabled: false
+    });
+    const facultyContext = {
+        isHodAdmin: () => false,
+        facultyPerformanceSaving: false,
+        facultyPerformanceRequestId: 0,
+        facultyPerformanceHasUnsavedChanges: () => false,
+        facultyPerformanceSelectedSubject: () => null,
+        facultyPerformanceSubjectKey: () => '',
+        facultyPerformanceSelectedKey: '',
+        facultyPerformanceSubjects: [],
+        facultyPerformanceRows: [],
+        facultyPerformanceEditableColumns: [],
+        facultyPerformancePage: 1,
+        currentUser: { email: 'teacher@example.com' },
+        hideAllViews() {},
+        $: facultyElement,
+        setMsg() {},
+        facultyPerformanceSetLoading() {},
+        facultyPerformanceUpdatePagination() {},
+        facultyPerformanceUpdateSaveButton() {},
+        assertMutationSucceeded: value => value,
+        apiCall: async () => ({ subjects: [] }),
+        Option: function (label, value) { this.label = label; this.value = value; },
+        window: {}
+    };
+    vm.createContext(facultyContext);
+    vm.runInContext(showCode, facultyContext);
+    await facultyContext.showFacultyPerformance();
+    assert.equal(facultyElement('facultyPerformancePanel').classList.contains('hidden'), false);
+    assert.equal(facultyElement('viewTitle').innerText, 'Student Performance Entry');
 });
 
 test('save rejects formula input and duplicate enrollment-subject sheet rows', () => {

@@ -69,6 +69,16 @@ function isAllSemesters(value) {
     return !String(value == null ? '' : value).trim() || /^all(?:\s+semesters?)?$/i.test(String(value).trim());
 }
 
+function compareStaffSubjects(left, right) {
+    const leftSem = normalizedSemester(left && left.sem);
+    const rightSem = normalizedSemester(right && right.sem);
+    const leftOrder = /^[1-8]$/.test(leftSem) ? Number(leftSem) : 99;
+    const rightOrder = /^[1-8]$/.test(rightSem) ? Number(rightSem) : 99;
+    return leftOrder - rightOrder || String(left && left.code || '').localeCompare(
+        String(right && right.code || ''), undefined, { numeric: true, sensitivity: 'base' }
+    );
+}
+
 function fillSubjectDropdowns(subjects) {
     subjects = normalizeListResponse(subjects);
     ['fac-subject', 'dpr-subject'].forEach(id => {
@@ -160,21 +170,54 @@ function extractMaterialsSource(response, depth, isCandidate) {
 
 function normalizeStaffSubjectData(response, materialsResponse) {
     const data = response && typeof response === 'object' && !Array.isArray(response) ? response : {};
-    const subjectCandidates = [data.subjects, data.courses, data.data];
-    const subjectRows = subjectCandidates.find(value => normalizeListResponse(value).length)
-        || subjectCandidates.find(value => value !== undefined && value !== null)
-        || [];
-    const subjects = normalizeListResponse(subjectRows).filter(s => s && typeof s === 'object').map(s => {
+    function findSubjectRows(value, depth) {
+        if (depth > 5 || value == null) return [];
+        if (Array.isArray(value)) {
+            return value.filter(row => row && typeof row === 'object' && !Array.isArray(row)
+                && subjectField(row, ['code', 'subjectCode', 'subject_code', 'subCode', 'courseCode', 'courseId']));
+        }
+        if (typeof value !== 'object') return [];
+        const aliases = ['subjects', 'allSubjects', 'courses', 'catalog', 'materialsSubjects', 'rows'];
+        const keys = Object.keys(value);
+        for (let i = 0; i < aliases.length; i++) {
+            const key = keys.find(candidate =>
+                candidate.toLowerCase().replace(/[^a-z0-9]/g, '') === aliases[i].toLowerCase()
+            );
+            if (key === undefined) continue;
+            const rows = findSubjectRows(value[key], depth + 1);
+            if (rows.length) return rows;
+        }
+        for (let i = 0; i < keys.length; i++) {
+            if (!/^(data|result)$/i.test(keys[i])) continue;
+            const rows = findSubjectRows(value[keys[i]], depth + 1);
+            if (rows.length) return rows;
+        }
+        return [];
+    }
+    const subjectRows = findSubjectRows(response, 0);
+    const subjectsByCode = Object.create(null);
+    subjectRows.forEach(s => {
         const code = subjectField(s, ['code', 'subjectCode', 'subject_code', 'subCode', 'sub', 'sub_code']);
+        if (!code) return;
         const facultyName = subjectField(s, ['facultyName', 'faculty_name', 'faculty']);
-        return Object.assign({}, s, {
+        const normalized = Object.assign({}, s, {
             code: code,
             name: subjectField(s, ['name', 'subjectName', 'sub_name', 'title']) || code,
             sem: subjectField(s, ['sem', 'semester']),
             facultyName: facultyName,
             faculty: facultyName
         });
-    }).filter(s => s.code);
+        const key = normalizedSubjectCode(code);
+        if (!subjectsByCode[key]) {
+            subjectsByCode[key] = normalized;
+            return;
+        }
+        const existing = subjectsByCode[key];
+        ['name', 'sem', 'facultyName', 'facultyEmail', 'facultyId'].forEach(field => {
+            if (!existing[field] && normalized[field]) existing[field] = normalized[field];
+        });
+    });
+    const subjects = Object.keys(subjectsByCode).map(key => subjectsByCode[key]);
     const materials = {};
     const extractedItems = [];
     const apiResponse = arguments.length > 1 ? materialsResponse : window.lastMaterialsApiResponse;
@@ -280,11 +323,14 @@ window.normalizePortalStudyMaterials = normalizePortalStudyMaterials;
 function fillStaffSubjectSelect() {
     staffData = normalizeStaffSubjectData(staffData);
     const semF = $('staffSemFilter').value, sel = $('staffSubSelect'), prev = sel.value;
-    const subs = staffData.subjects.filter(s => isAllSemesters(semF) || !s.sem || normalizedSemester(s.sem) === normalizedSemester(semF));
+    const subs = staffData.subjects
+        .filter(s => isAllSemesters(semF) || normalizedSemester(s.sem) === normalizedSemester(semF))
+        .sort(compareStaffSubjects);
     sel.innerHTML = '';
     if (!subs.length) {
         sel.appendChild(new Option(staffData.subjects.length ? 'No subjects in this semester' : 'No subjects available', ''));
         $('staffMaterialsGrid').innerHTML = '';
+        $('viewTitle').innerText = isHodAdmin() ? 'All Subjects' : 'My Subjects';
         $('staffSubInfo').innerText = staffData.subjects.length ? 'No subjects mapped to this semester.' : 'No subjects have been assigned yet.';
         return;
     }
@@ -339,6 +385,12 @@ async function showStaffSubjects(force) {
     try {
         let response;
         const loadErrors = [];
+        const allSubjectsRequest = isHodAdmin()
+            ? load('getAllSubjects', force === true, { sem: 'all' }).then(normalizeListResponse).catch(error => {
+                loadErrors.push('department subjects: ' + error.message);
+                return [];
+            })
+            : Promise.resolve([]);
         try {
             response = await fetchTabResponse('getSubjectMaterials', payload, force === true);
         } catch (error) {
@@ -346,8 +398,17 @@ async function showStaffSubjects(force) {
         }
         if (requestId !== subjectRequestId || $('staffSubjectPanel').classList.contains('hidden')) return;
         staffData = normalizeStaffSubjectData(response);
+        const allSubjects = await allSubjectsRequest;
+        if (allSubjects.length) {
+            staffData = normalizeStaffSubjectData({
+                subjects: staffData.subjects.concat(allSubjects)
+            }, response);
+        }
         if (!staffData.subjects.length) {
-            for (const action of ['getAssignedSubjects', 'getAllSubjects', 'getFacultySubjects', 'bootstrap']) {
+            const fallbackActions = isHodAdmin()
+                ? ['getAllSubjects', 'getAssignedSubjects', 'getFacultySubjects', 'bootstrap']
+                : ['getAssignedSubjects', 'getFacultySubjects', 'bootstrap'];
+            for (const action of fallbackActions) {
                 try {
                     const fallback = action === 'bootstrap'
                         ? await load(action, force === true)
@@ -359,7 +420,9 @@ async function showStaffSubjects(force) {
                         && !Array.isArray(bootstrapData.data) ? bootstrapData.data : {};
                     const fallbackData = action === 'bootstrap'
                         ? { subjects: bootstrapData.subjects || bootstrapData.courses
-                            || nestedBootstrapData.subjects || nestedBootstrapData.courses || [] }
+                            || nestedBootstrapData.subjects || nestedBootstrapData.courses
+                            || nestedBootstrapData.catalog || nestedBootstrapData.materialsSubjects
+                            || nestedBootstrapData.rows || [] }
                         : Array.isArray(fallback) ? { subjects: fallback } : fallback;
                     const candidate = normalizeStaffSubjectData(fallbackData, response);
                     if (candidate.subjects.length) {
@@ -385,8 +448,17 @@ async function showStaffSubjects(force) {
 
 function renderStaffSubject() {
     const code = $('staffSubSelect').value;
-    if (!code) return;
-    const sub = normalizeListResponse(staffData.subjects).filter(s => normalizedSubjectCode(s && s.code) === normalizedSubjectCode(code))[0];
+    if (!code) {
+        $('viewTitle').innerText = isHodAdmin() ? 'All Subjects' : 'My Subjects';
+        $('staffSubInfo').innerText = '';
+        renderMaterialsGrid($('staffMaterialsGrid'), {}, true);
+        return;
+    }
+    const sem = $('staffSemFilter').value;
+    const sub = normalizeListResponse(staffData.subjects).find(s =>
+        normalizedSubjectCode(s && s.code) === normalizedSubjectCode(code) &&
+        (isAllSemesters(sem) || normalizedSemester(s.sem) === normalizedSemester(sem))
+    );
     $('viewTitle').innerText = code + ' Materials';
     $('staffSubInfo').innerText = sub
         ? sub.name + (sub.sem ? '  |  Semester ' + sub.sem : '') + '  |  Subject faculty: ' + (sub.facultyName || 'Not assigned')
@@ -394,7 +466,6 @@ function renderStaffSubject() {
     const materials = staffData.materials && typeof staffData.materials === 'object' ? staffData.materials : {};
     const key = Object.keys(materials).find(subject => normalizedSubjectCode(subject) === normalizedSubjectCode(code));
     let subjectMaterials = key ? materials[key] : {};
-    const sem = $('staffSemFilter').value;
     if (!isAllSemesters(sem)) {
         subjectMaterials = Object.keys(subjectMaterials).reduce((filtered, category) => {
             filtered[category] = normalizeListResponse(subjectMaterials[category]).filter(item => {
@@ -407,7 +478,10 @@ function renderStaffSubject() {
     renderMaterialsGrid($('staffMaterialsGrid'), subjectMaterials, true);
 }
 
-$('staffSubSelect').addEventListener('change', () => showStaffSubjects(false));
+$('staffSubSelect').addEventListener('change', () => {
+    renderStaffSubject();
+    logMySubjectsDebug();
+});
 $('staffSemFilter').addEventListener('change', () => {
     $('staffSubSelect').value = '';
     showStaffSubjects(false);

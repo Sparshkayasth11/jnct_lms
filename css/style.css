@@ -9229,3 +9229,90 @@ html[data-portal-theme="dark"] .student-internship-project-status.is-pending {
     background: rgba(17, 24, 39, 0.98);
   }
 }
+
+@media (max-width: 640px) {
+  #mentorInternshipProjectsPanel [role="tablist"],
+  #studentPerformanceTabs,
+  #examWorkflowTabs,
+  .course-tab-bar,
+  #studentProfilePanel [data-student360-card] > nav[role="tablist"] {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #mentorInternshipProjectsPanel [role="tablist"] > button,
+  .performance-tab,
+  .exam-workflow-tab,
+  .course-tab,
+  #studentProfilePanel [data-student360-tab] {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 0 auto;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  #homeScreen .home-tiles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #homeScreen .home-tile {
+    min-width: 0;
+    min-height: 90px;
+    gap: 8px;
+    padding: 11px 8px;
+  }
+
+  #homeScreen .home-tile .home-tile-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    font-size: 0.9rem;
+  }
+
+  #homeScreen .home-tile:last-child:nth-child(odd) {
+    min-height: 84px;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  #dashboardScreen > div:first-child > .glass-card,
+  #dashboardScreen > .flex-1 > .glass-card,
+  #dashboardScreen .glass-card,
+  #studentPerformancePanel .performance-overview,
+  #studentPerformancePanel .performance-subject-card {
+    padding: 12px;
+  }
+
+  #dashboardScreen input,
+  #dashboardScreen select,
+  #dashboardScreen textarea,
+  #dashboardScreen button {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #facultyPerformanceTableWrap,
+  .performance-table-wrap,
+  .exam-table-scroll,
+  .mentor-ip-table-scroll,
+  .certificate-table-wrap,
+  .registrar-table-wrap {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

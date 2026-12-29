@@ -56,6 +56,18 @@ test('mobile launcher and resource headers stay compact, and credits text stays 
     assert.match(mobileStyles, /\.portal-credit-meta\s*\{[^}]*white-space:\s*nowrap/);
 });
 
+test('phone tab strips stay single-line and launcher tiles and controls fit their wrappers', () => {
+    const mobileStyles = styles.slice(styles.lastIndexOf('@media (max-width: 640px)'));
+    assert.match(mobileStyles, /#mentorInternshipProjectsPanel \[role="tablist"\][\s\S]*?flex-wrap:\s*nowrap[\s\S]*?overflow-x:\s*auto[\s\S]*?-webkit-overflow-scrolling:\s*touch/);
+    assert.match(mobileStyles, /\.exam-workflow-tab[\s\S]*?padding:\s*7px 10px[\s\S]*?font-size:\s*12\.5px[\s\S]*?white-space:\s*nowrap/);
+    assert.match(mobileStyles, /#homeScreen \.home-tiles-grid\s*\{[^}]*gap:\s*8px/);
+    assert.match(mobileStyles, /#homeScreen \.home-tile\s*\{[^}]*min-height:\s*90px[^}]*padding:\s*11px 8px/);
+    assert.match(mobileStyles, /#homeScreen \.home-tile:last-child:nth-child\(odd\)\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+    assert.match(mobileStyles, /#dashboardScreen input,[\s\S]*?max-width:\s*100%/);
+    assert.match(mobileStyles, /\.mentor-ip-table-scroll,[\s\S]*?overflow-x:\s*auto[\s\S]*?-webkit-overflow-scrolling:\s*touch/);
+    assert.match(mobileStyles, /#dashboardScreen \.glass-card[\s\S]*?padding:\s*12px/);
+});
+
 test('backing out of visitor registration restores the launcher instead of leaving the modal over an empty resource view', () => {
     const launcherStart = app.indexOf('function showPortalLauncher() {');
     const launcherEnd = app.indexOf('\nfunction showLmsLogin()', launcherStart);
@@ -187,13 +199,28 @@ test('Credits public view renders embedded contributor data, guidance, acknowled
     assert.match(styles, /html\[data-portal-theme="dark"\] \.portal-credits-layout/);
 });
 
-test('DESTOP has its dedicated eight-tab manager and backend-protected sheet actions', () => {
+test('DESTOP has its dedicated portal manager and backend-protected sheet actions', () => {
     const managerTabs = Array.from(html.matchAll(/data-desktop-portal-tab="([^"]+)"/g), match => match[1]);
     assert.deepEqual(managerTabs, [
         'timetable', 'events', 'projects', 'scheme-syllabus', 'academic-calendar',
-        'training-placement', 'co-po-pso', 'sdg'
+        'training-placement', 'co-po-pso', 'sdg', 'instagram'
     ]);
+    const navStart = html.indexOf('<div id="desktopPortalNav"');
+    const navEnd = html.indexOf('</div>', navStart);
+    const adminStart = html.indexOf('<div id="adminPanel"');
+    const adminEnd = html.indexOf('</div>', adminStart);
+    assert.ok(navStart >= 0 && navEnd > navStart);
+    assert.match(html.slice(navStart, navEnd), /data-desktop-portal-tab="instagram"/);
+    assert.doesNotMatch(html.slice(adminStart, adminEnd), /data-desktop-portal-tab="instagram"/);
+    assert.match(app, /if \(role === 'DESTOP'\) \{\s*\$\('desktopPortalNav'\)\.classList\.remove\('hidden'\)/);
     assert.match(html, /id="desktopPortalItemForm"/);
+    assert.match(html, /id="desktopInstagramForm" onsubmit="saveDesktopInstagramConfig\(event\)"/);
+    assert.match(html, /id="desktopInstagramUrl" type="url" required pattern="https\?:\/\/\.\+"/);
+    assert.match(html, /id="desktopInstagramLabel" type="text"/);
+    assert.match(html, /id="desktopInstagramSave"[^>]*>[\s\S]*?Save Changes/);
+    assert.match(app, /function validPortalInstagramUrl\(value\)/);
+    assert.match(app, /apiCall\('saveInstagramPortalConfig'/);
+    assert.match(app, /portalInstagramConfigCache = null;[\s\S]*?loadPortalInstagramConfig\(true\)/);
     assert.doesNotMatch(html, /data-desktop-portal-tab="credits"|desktopPortalCredits/);
     assert.doesNotMatch(app, /desktopPortalCredits|creditsTab/);
     assert.doesNotMatch(backend.slice(backend.indexOf('const DESKTOP_PORTAL_TABS_'), backend.indexOf('};', backend.indexOf('const DESKTOP_PORTAL_TABS_'))), /credits:/);
@@ -208,4 +235,82 @@ test('DESTOP has its dedicated eight-tab manager and backend-protected sheet act
     assert.match(backend, /function getPortalTabItems_\(/);
     assert.match(backend, /function savePortalTabItem_\(/);
     assert.match(backend, /function deletePortalTabItem_\(/);
+    assert.match(backend, /function saveInstagramPortalConfig_\(p, session\) \{[\s\S]*?sessionRole_\(session\) !== 'DESTOP'/);
+});
+
+test('Instagram settings validate URLs and persist only for DESTOP while public config reads them', () => {
+    const appDeclaration = app.match(/function validPortalInstagramUrl\(value\) \{[\s\S]*?\n\}/);
+    const applyDeclaration = app.match(/function applyPortalInstagramConfig\(config\) \{[\s\S]*?\n\}/);
+    assert.ok(appDeclaration);
+    assert.ok(applyDeclaration);
+    const elements = {
+        homeInstagramLink: { href: '' },
+        homeInstagramLabel: { textContent: '' }
+    };
+    const appContext = { $: id => elements[id] };
+    vm.createContext(appContext);
+    vm.runInContext(appDeclaration[0] + '\n' + applyDeclaration[0] +
+        '\nthis.validInstagramUrl = validPortalInstagramUrl;' +
+        'this.applyInstagramConfig = applyPortalInstagramConfig;', appContext);
+    assert.equal(appContext.validInstagramUrl('https://www.instagram.com/jnct.example'), true);
+    assert.equal(appContext.validInstagramUrl('http://instagram.example/page'), true);
+    assert.equal(appContext.validInstagramUrl('ftp://instagram.example/page'), false);
+    assert.equal(appContext.validInstagramUrl('https://'), false);
+    appContext.applyInstagramConfig({
+        url: 'https://www.instagram.com/jnct.example',
+        label: '@jnct.example'
+    });
+    assert.equal(elements.homeInstagramLink.href, 'https://www.instagram.com/jnct.example');
+    assert.equal(elements.homeInstagramLabel.textContent, 'Instagram · @jnct.example');
+    appContext.applyInstagramConfig({ url: '', label: '' });
+    assert.equal(elements.homeInstagramLink.href, 'https://www.instagram.com/');
+    assert.equal(elements.homeInstagramLabel.textContent, 'Instagram');
+
+    const properties = Object.create(null);
+    const context = {
+        console,
+        PropertiesService: {
+            getScriptProperties: () => ({
+                getProperty: key => properties[key] || '',
+                setProperty: (key, value) => { properties[key] = value; }
+            })
+        },
+        ContentService: {
+            MimeType: { JSON: 'application/json' },
+            createTextOutput: text => ({ text, setMimeType() { return this; } })
+        }
+    };
+    vm.createContext(context);
+    vm.runInContext(backend, context);
+    const saved = context.dispatchAction_('saveInstagramPortalConfig', {
+        url: 'https://www.instagram.com/jnct.example',
+        label: '@jnct.example'
+    }, { role: 'DESTOP' });
+    assert.equal(saved.success, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(context.getPortalConfig_())).config.instagram, {
+        url: 'https://www.instagram.com/jnct.example',
+        label: '@jnct.example'
+    });
+    assert.throws(() => context.dispatchAction_('saveInstagramPortalConfig', {
+        url: 'javascript:alert(1)'
+    }, { role: 'DESTOP' }), /valid Instagram URL/i);
+    ['ADMIN', 'HOD', 'FACULTY'].forEach(role => {
+        assert.throws(() => context.dispatchAction_('saveInstagramPortalConfig', {
+            url: 'https://www.instagram.com/other'
+        }, { role }), /DESTOP portal manager/i);
+    });
+
+    context.readSession_ = () => ({ role: 'DESTOP' });
+    const post = JSON.parse(context.doPost({
+        parameter: {},
+        postData: { contents: JSON.stringify({
+            action: 'saveInstagramPortalConfig',
+            token: 'destop-token',
+            url: 'http://instagram.example/jnct',
+            label: 'Department Instagram'
+        }) }
+    }).text);
+    assert.equal(post.success, true);
+    assert.equal(properties.PORTAL_INSTAGRAM_URL, 'http://instagram.example/jnct');
+    assert.equal(properties.PORTAL_INSTAGRAM_LABEL, 'Department Instagram');
 });

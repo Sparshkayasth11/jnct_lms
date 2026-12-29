@@ -1,8 +1,8 @@
 /* ============================== CONFIG ============================== */
-const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-sSAAPtaOXyIJvdeB1y7_6c6TrZo4U6o3-T09LZLQaZ10KdS0Xgg1Xj_bv5-vN2aA/exec';
+const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw2el5K5nEeGQpd8KJ9-bPSKlKZtPfPRqSXLZUnya04y-R0N9ItJYL59Pf6m20LiQw5/exec';
 const SESS_KEY = 'jnct_sess_v1';
 const PORTAL_READ_ACTIONS = ['getTimetable', 'getEvents', 'getProjects', 'getSchemeSyllabus', 'getAcademicCalendar', 'getStudyMaterials', 'getStudyMaterialsData', 'getMentorsAndHod', 'getPublicStudyResources', 'getPortalResources', 'getPortalTabItems'];
-const READ_ACTIONS = ['bootstrap', 'getCourses', 'getCourseWeek', 'getFacultyList', 'getAssignedSubjects', 'getAllSubjects', 'getFacultySubjects', 'getFacultyData', 'getSubjectMaterials', 'getPublicMaterials', 'getMaterials', 'getFDPR', 'getDPR', 'getStudentData', 'getStudentPerformance', 'getFacultyPerformanceSheet', 'getMentorInternshipProjectSheet', 'getAnnouncements', 'getTasks', 'getMentors', 'getExamFormStatus', 'getExamFormData', 'getRegistrarForwardedForms', 'getCertificates', 'lookupStudentByEnrollment', 'getCertificateAccessList', 'searchStudent360'].concat(PORTAL_READ_ACTIONS);
+const READ_ACTIONS = ['bootstrap', 'getCourses', 'getCourseWeek', 'getFacultyList', 'getAssignedSubjects', 'getAllSubjects', 'getSubjectAssignments', 'getFacultySubjects', 'getFacultyData', 'getSubjectMaterials', 'getPublicMaterials', 'getMaterials', 'getFDPR', 'getDPR', 'getStudentData', 'getStudentPerformance', 'getFacultyPerformanceSheet', 'getMentorInternshipProjectSheet', 'getAnnouncements', 'getTasks', 'getMentors', 'getExamFormStatus', 'getExamFormData', 'getRegistrarForwardedForms', 'getCertificates', 'lookupStudentByEnrollment', 'getCertificateAccessList', 'searchStudent360'].concat(PORTAL_READ_ACTIONS);
 const SEMS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 /* ============================== STATE =============================== */
@@ -399,7 +399,7 @@ async function rawCall(action, payload, timeoutMs) {
             : action === 'changePassword' ? cleanChangePasswordPayload(payload)
             : payload || {};
         const publicAction = ['getPublicStudyResources', 'getStudyMaterials', 'getStudyMaterialsData',
-            'getPortalResources', 'registerStudyVisitor', 'saveRegistration'].indexOf(action) >= 0;
+            'getPortalResources', 'getPortalConfig', 'registerStudyVisitor', 'saveRegistration'].indexOf(action) >= 0;
         authToken = publicAction ? null : activeAuthToken(requestPayload);
         requestUrl = new URL(APP_SCRIPT_URL);
         requestUrl.searchParams.set('action', action);
@@ -1493,6 +1493,28 @@ function normalizeAssignedSubjectsResponse(res) {
     return normalizeListResponse(payload);
 }
 
+function subjectCatalogueResponseRows(value, depth) {
+    if (depth > 5 || !value || typeof value !== 'object') return [];
+    if (Array.isArray(value)) {
+        return value.filter(row => row && typeof row === 'object' && !Array.isArray(row)
+            && apiSubjectField(row, ['subjectCode', 'subject_code', 'subCode', 'code', 'courseCode', 'courseId']));
+    }
+    const keys = Object.keys(value);
+    const aliases = ['subjects', 'allSubjects', 'courses', 'catalog', 'materialsSubjects', 'rows'];
+    for (let i = 0; i < aliases.length; i++) {
+        const key = keys.find(candidate => apiNormalizedKey(candidate) === apiNormalizedKey(aliases[i]));
+        if (key === undefined) continue;
+        const rows = subjectCatalogueResponseRows(value[key], depth + 1);
+        if (rows.length) return rows;
+    }
+    for (let i = 0; i < keys.length; i++) {
+        if (apiNormalizedKey(keys[i]) !== 'data' && apiNormalizedKey(keys[i]) !== 'result') continue;
+        const rows = subjectCatalogueResponseRows(value[keys[i]], depth + 1);
+        if (rows.length) return rows;
+    }
+    return [];
+}
+
 function normalizeAnnouncementsResponse(res) {
     const source = res && typeof res === 'object' && !Array.isArray(res) ? res : {};
     const payload = responsePayload(res, ['items', 'announcements']);
@@ -1506,13 +1528,14 @@ function normalizeAnnouncementsResponse(res) {
 
 function normalizeSubjectMaterialsResponse(res) {
     const source = res && typeof res === 'object' && !Array.isArray(res) ? res : {};
+    const catalogueRows = subjectCatalogueResponseRows(res, 0);
     const payload = responsePayload(res, ['items', 'materials', 'buckets', 'files', 'subjects', 'courses']);
     if (Array.isArray(payload)) {
         return Object.assign({}, source, {
             items: payload,
             data: payload,
             materials: payload,
-            subjects: []
+            subjects: catalogueRows
         });
     }
     const response = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
@@ -1527,14 +1550,13 @@ function normalizeSubjectMaterialsResponse(res) {
     if (materialSource == null) materialSource = [];
     const items = normalizeListResponse(materialSource);
     const materials = materialSource && typeof materialSource === 'object' ? materialSource : items;
-    const subjectRows = [response.subjects, response.courses, response.data];
-    const populatedSubjects = subjectRows.find(value => Array.isArray(value) && value.length);
-    const anySubjectArray = populatedSubjects || subjectRows.find(Array.isArray) || [];
+    const subjectRows = catalogueRows.length ? catalogueRows
+        : [response.subjects, response.courses, response.data].find(Array.isArray) || [];
     return Object.assign({}, source, response, {
         items: items,
         data: items,
         materials: materials,
-        subjects: anySubjectArray
+        subjects: subjectRows
     });
 }
 

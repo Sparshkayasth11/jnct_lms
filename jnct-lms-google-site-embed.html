@@ -9241,6 +9241,93 @@ html[data-portal-theme="dark"] .student-internship-project-status.is-pending {
   }
 }
 
+@media (max-width: 640px) {
+  #mentorInternshipProjectsPanel [role="tablist"],
+  #studentPerformanceTabs,
+  #examWorkflowTabs,
+  .course-tab-bar,
+  #studentProfilePanel [data-student360-card] > nav[role="tablist"] {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #mentorInternshipProjectsPanel [role="tablist"] > button,
+  .performance-tab,
+  .exam-workflow-tab,
+  .course-tab,
+  #studentProfilePanel [data-student360-tab] {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 0 auto;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  #homeScreen .home-tiles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #homeScreen .home-tile {
+    min-width: 0;
+    min-height: 90px;
+    gap: 8px;
+    padding: 11px 8px;
+  }
+
+  #homeScreen .home-tile .home-tile-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    font-size: 0.9rem;
+  }
+
+  #homeScreen .home-tile:last-child:nth-child(odd) {
+    min-height: 84px;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  #dashboardScreen > div:first-child > .glass-card,
+  #dashboardScreen > .flex-1 > .glass-card,
+  #dashboardScreen .glass-card,
+  #studentPerformancePanel .performance-overview,
+  #studentPerformancePanel .performance-subject-card {
+    padding: 12px;
+  }
+
+  #dashboardScreen input,
+  #dashboardScreen select,
+  #dashboardScreen textarea,
+  #dashboardScreen button {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #facultyPerformanceTableWrap,
+  .performance-table-wrap,
+  .exam-table-scroll,
+  .mentor-ip-table-scroll,
+  .certificate-table-wrap,
+  .registrar-table-wrap {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 </style>
     <style data-bundle-source="css/certificate.css">
 .certificate-shell {
@@ -12242,7 +12329,7 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
             </div>
             <div class="home-info-row">
                 <span class="home-info-label">EXTERNAL &amp; INFO</span>
-                <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="home-info-link"><i class="fab fa-instagram" aria-hidden="true"></i> Instagram <i class="fas fa-arrow-up-right-from-square home-external-icon" aria-hidden="true"></i></a>
+                <a id="homeInstagramLink" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="home-info-link"><i class="fab fa-instagram" aria-hidden="true"></i> <span id="homeInstagramLabel">Instagram</span> <i class="fas fa-arrow-up-right-from-square home-external-icon" aria-hidden="true"></i></a>
                 <button type="button" class="home-info-link" onclick="showHomeLanding();document.getElementById('aboutDepartment').scrollIntoView({behavior:'smooth'})"><i class="fas fa-circle-info" aria-hidden="true"></i> About Dept</button>
             </div>
         </section>
@@ -12403,6 +12490,7 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
                         <button type="button" class="nav-btn" data-desktop-portal-tab="training-placement" onclick="showDesktopPortalTab('training-placement')"><i class="fas fa-briefcase w-6"></i> T &amp; P</button>
                         <button type="button" class="nav-btn" data-desktop-portal-tab="co-po-pso" onclick="showDesktopPortalTab('co-po-pso')"><i class="fas fa-chart-pie w-6"></i> CO-PO-PSO</button>
                         <button type="button" class="nav-btn" data-desktop-portal-tab="sdg" onclick="showDesktopPortalTab('sdg')"><i class="fas fa-earth-asia w-6"></i> SDG</button>
+                        <button type="button" class="nav-btn" data-desktop-portal-tab="instagram" onclick="showDesktopPortalTab('instagram')"><i class="fab fa-instagram w-6"></i> Instagram</button>
                     </div>
                 </div>
             </div>
@@ -12424,7 +12512,7 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
                 <div id="welcomePanel" class="text-center py-16 text-gray-500"><i class="fas fa-shield-alt text-5xl mb-4 text-gray-300"></i><p class="text-lg">Authentication Successful. Select an action from the menu.</p></div>
 
                 <div id="desktopPortalManagerPanel" class="hidden">
-                    <section class="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4 md:p-6">
+                    <section id="desktopPortalContentFormSection" class="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4 md:p-6">
                         <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 class="text-lg font-extrabold text-blue-950">Add or Edit Portal Content</h2>
@@ -12463,12 +12551,34 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
                             </div>
                         </form>
                     </section>
-                    <section class="rounded-xl border border-gray-200 bg-white p-4 md:p-6">
+                    <section id="desktopPortalItemsSection" class="rounded-xl border border-gray-200 bg-white p-4 md:p-6">
                         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <div><h2 class="text-lg font-extrabold text-gray-800">Uploaded Items</h2><p id="desktopPortalItemsCount" class="mt-1 text-sm text-gray-500"></p></div>
                             <button type="button" onclick="showDesktopPortalTab(desktopPortalActiveTab, true)" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700"><i class="fas fa-sync-alt mr-1"></i> Refresh</button>
                         </div>
                         <div id="desktopPortalItems" class="space-y-3" aria-live="polite"></div>
+                    </section>
+                    <section id="desktopInstagramSettings" class="hidden rounded-xl border border-pink-200 bg-pink-50 p-4 md:p-6">
+                        <h2 class="text-lg font-extrabold text-pink-950"><i class="fab fa-instagram mr-2" aria-hidden="true"></i>Home Instagram Link</h2>
+                        <p class="mt-1 mb-4 text-sm text-pink-900">Update the Instagram link shown under EXTERNAL &amp; INFO on the Home page.</p>
+                        <form id="desktopInstagramForm" onsubmit="saveDesktopInstagramConfig(event)" class="space-y-4">
+                            <label class="block text-sm font-bold text-gray-700">Instagram profile or page URL *
+                                <input id="desktopInstagramUrl" type="url" required pattern="https?://.+" maxlength="500"
+                                    class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal"
+                                    placeholder="https://www.instagram.com/your-page">
+                            </label>
+                            <label class="block text-sm font-bold text-gray-700">Display label / handle <span class="font-normal text-gray-500">(optional)</span>
+                                <input id="desktopInstagramLabel" type="text" maxlength="80"
+                                    class="mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5 font-normal"
+                                    placeholder="@your-page">
+                            </label>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button id="desktopInstagramSave" type="submit" class="rounded-lg bg-pink-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-pink-800">
+                                    <i class="fas fa-save mr-1" aria-hidden="true"></i> Save Changes
+                                </button>
+                                <p id="desktopInstagramMessage" class="text-sm font-semibold text-gray-600" role="status" aria-live="polite"></p>
+                            </div>
+                        </form>
                     </section>
                 </div>
 
@@ -12484,17 +12594,125 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
                 </div>
 
                 <div id="adminPanel" class="hidden">
+                    <div id="adminToolsLoading" class="hidden mb-4 text-sm font-semibold text-purple-700" role="status" aria-live="polite">
+                        <i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>Loading HOD &amp; Admin tools...
+                    </div>
                     <div class="bg-purple-50 p-6 rounded-lg border border-purple-100 mb-8">
                         <h3 class="font-bold text-lg text-purple-900 mb-4"><i class="fas fa-plus-circle mr-2"></i>Assign Subject to Faculty</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <select id="assign-email" class="p-2 border rounded w-full"><option value="">Select Faculty...</option></select>
-                            <select id="assign-sem" class="p-2 border rounded w-full"></select>
-                            <input type="text" id="assign-code" maxlength="20" class="p-2 border rounded uppercase" placeholder="Subject Code (e.g. AL405)">
-                            <input type="text" id="assign-name" maxlength="100" class="p-2 border rounded" placeholder="Subject Name">
+                        <div class="box-border flex max-w-full flex-wrap items-center gap-[10px] overflow-visible">
+                            <label class="box-border min-w-[190px] flex-[1_1_210px]">
+                                <span class="sr-only">Faculty</span>
+                                <select id="assign-email" class="h-10 w-full rounded border bg-white px-3"><option value="">Select Faculty...</option></select>
+                            </label>
+                            <label class="box-border w-[132px] min-w-[132px] max-w-[160px] flex-[0_0_132px]">
+                                <span class="sr-only">Semester</span>
+                                <select id="assign-sem" class="h-10 min-w-[132px] w-full shrink-0 whitespace-nowrap rounded border bg-white px-3"></select>
+                            </label>
+                            <div class="box-border min-w-[190px] flex-[1_1_220px]">
+                                <label for="assign-subject" class="sr-only">Select subject</label>
+                                <select id="assign-subject" class="h-10 w-full rounded border bg-white px-3" disabled>
+                                    <option value="">Select Faculty and Semester first...</option>
+                                </select>
+                                <button id="assign-custom-toggle" type="button"
+                                    class="mt-1 hidden text-sm font-bold text-purple-700 hover:underline">
+                                    Enter a custom subject
+                                </button>
+                                <div id="assign-custom-fields" class="mt-2 hidden grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    <input type="text" id="assign-code" maxlength="20"
+                                        class="rounded border p-2 uppercase" placeholder="Subject Code">
+                                    <input type="text" id="assign-name" maxlength="100"
+                                        class="rounded border p-2" placeholder="Subject Name">
+                                </div>
+                            </div>
+                            <button id="assign-btn" onclick="submitAssignment()" class="h-10 w-auto shrink-0 whitespace-nowrap rounded bg-purple-600 px-6 font-bold text-white hover:bg-purple-700">Assign Subject</button>
                         </div>
-                        <button id="assign-btn" onclick="submitAssignment()" class="mt-4 bg-purple-600 text-white px-6 py-2 rounded font-bold hover:bg-purple-700 w-full md:w-auto">Assign Subject</button>
-                        <span id="assign-msg" class="text-sm font-bold ml-4"></span>
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <button id="new-subject-toggle" type="button" class="text-sm font-bold text-purple-700 hover:underline" aria-expanded="false" aria-controls="new-subject-panel">+ Add New Subject</button>
+                            <span id="assign-msg" class="text-sm font-bold" role="status" aria-live="polite"></span>
+                        </div>
+                        <form id="new-subject-panel" class="mt-3 hidden rounded-lg border border-purple-200 bg-white p-3">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_2fr_150px_auto] sm:items-end">
+                                <label class="text-xs font-semibold text-gray-700">Subject Code
+                                    <input id="new-subject-code" type="text" maxlength="20" required class="mt-1 h-10 w-full rounded border px-3 uppercase">
+                                </label>
+                                <label class="text-xs font-semibold text-gray-700">Subject Name
+                                    <input id="new-subject-name" type="text" maxlength="100" required class="mt-1 h-10 w-full rounded border px-3">
+                                </label>
+                                <label class="text-xs font-semibold text-gray-700">Semester
+                                    <select id="new-subject-sem" required class="mt-1 h-10 w-full rounded border bg-white px-3">
+                                        <option value="">Select...</option>
+                                        <option value="1">Semester 1</option><option value="2">Semester 2</option>
+                                        <option value="3">Semester 3</option><option value="4">Semester 4</option>
+                                        <option value="5">Semester 5</option><option value="6">Semester 6</option>
+                                        <option value="7">Semester 7</option><option value="8">Semester 8</option>
+                                    </select>
+                                </label>
+                                <button id="new-subject-save" type="submit" class="h-10 rounded bg-purple-600 px-4 font-bold text-white hover:bg-purple-700">Save Subject</button>
+                            </div>
+                            <p id="new-subject-msg" class="mt-2 text-sm font-semibold" role="status" aria-live="polite"></p>
+                        </form>
                     </div>
+
+                    <section class="box-border mb-8 max-w-full rounded-lg border border-purple-100 bg-white p-4 sm:p-6">
+                        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                            <h3 class="text-lg font-bold text-purple-900"><i class="fas fa-list-alt mr-2"></i>Assigned Subjects Overview</h3>
+                            <div class="box-border flex max-w-full flex-wrap items-center gap-[10px] overflow-visible">
+                                <label class="min-w-[130px] flex-[0_0_150px]">
+                                    <span class="sr-only">Filter assignments by semester</span>
+                                    <select id="subjectAssignmentsSemester" class="h-10 w-full rounded border bg-white px-3">
+                                        <option value="all">All Semesters</option>
+                                        <option value="1">Semester 1</option><option value="2">Semester 2</option>
+                                        <option value="3">Semester 3</option><option value="4">Semester 4</option>
+                                        <option value="5">Semester 5</option><option value="6">Semester 6</option>
+                                        <option value="7">Semester 7</option><option value="8">Semester 8</option>
+                                    </select>
+                                </label>
+                                <label class="min-w-[190px] flex-[1_1_240px]">
+                                    <span class="sr-only">Search subject assignments</span>
+                                    <input id="subjectAssignmentsSearch" type="search" autocomplete="off"
+                                        placeholder="Search code, subject, or faculty"
+                                        class="h-10 w-full rounded border px-3">
+                                </label>
+                                <button id="subjectAssignmentsRefresh" type="button"
+                                    class="h-10 shrink-0 whitespace-nowrap rounded border border-purple-200 bg-purple-50 px-4 font-bold text-purple-800 hover:bg-purple-100">
+                                    <i class="fas fa-sync-alt mr-1" aria-hidden="true"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                        <p id="subjectAssignmentsStatus" class="mb-3 text-sm text-slate-600" role="status" aria-live="polite"></p>
+                        <div class="max-w-full overflow-x-auto rounded border border-slate-200">
+                            <table class="min-w-full text-left text-sm">
+                                <thead class="bg-purple-50 text-xs uppercase text-purple-900">
+                                    <tr>
+                                        <th class="whitespace-nowrap p-3">Semester</th>
+                                        <th class="whitespace-nowrap p-3">Subject Code</th>
+                                        <th class="p-3">Subject Name</th>
+                                        <th class="p-3">Faculty</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="subjectAssignmentsBody" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="semesterPromotionCard" class="mb-8 rounded-lg border border-indigo-200 bg-indigo-50 p-4 sm:p-6">
+                        <h3 class="mb-2 text-lg font-bold text-indigo-900"><i class="fas fa-level-up-alt mr-2" aria-hidden="true"></i>Promote Semesters</h3>
+                        <p class="mb-4 text-sm text-indigo-800">Preview roster counts before moving students in Students_DB. Historical performance, internship, and project rows are not changed.</p>
+                        <label class="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-900">
+                            <input id="semesterPromotionGraduate8" type="checkbox" class="rounded border-indigo-300">
+                            Promote Semester 8 students to Graduated
+                        </label>
+                        <div class="flex flex-wrap gap-3">
+                            <button id="semesterPromotionPreview" type="button" class="rounded bg-white px-4 py-2 font-bold text-indigo-800 border border-indigo-300 hover:bg-indigo-100">
+                                Preview Promotion
+                            </button>
+                            <button id="semesterPromotionConfirm" type="button" disabled class="rounded bg-indigo-700 px-4 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 hover:bg-indigo-800">
+                                Confirm &amp; Promote
+                            </button>
+                        </div>
+                        <p id="semesterPromotionSummary" class="mt-4 whitespace-pre-line text-sm text-indigo-950" role="status" aria-live="polite">Preview the student counts before confirming.</p>
+                        <p id="semesterPromotionMessage" class="mt-2 text-sm font-semibold" role="status" aria-live="polite"></p>
+                    </section>
 
                     <div class="bg-amber-50 p-6 rounded-lg border border-amber-200 mb-8">
                         <h3 class="font-bold text-lg text-amber-900 mb-1"><i class="fas fa-user-tie mr-2"></i>Assign Mentor to Semester</h3>
@@ -12702,13 +12920,21 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
                         <div class="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Internship and project records">
                             <button id="mentorInternshipProjectInternshipTab" type="button" role="tab"
                                 aria-selected="true" onclick="setMentorInternshipProjectTab('internship')"
-                                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">Internship</button>
+                                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">
+                                <span>Internship</span>
+                                <span id="mentorInternshipProjectInternshipLockedBadge" class="ml-1 hidden text-xs"><i class="fas fa-lock" aria-hidden="true"></i> Not assigned</span>
+                            </button>
                             <button id="mentorInternshipProjectProjectsTab" type="button" role="tab"
                                 aria-selected="false" onclick="setMentorInternshipProjectTab('projects')"
-                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">Projects</button>
+                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">
+                                <span>Projects</span>
+                                <span id="mentorInternshipProjectProjectsLockedBadge" class="ml-1 hidden text-xs"><i class="fas fa-lock" aria-hidden="true"></i> Not assigned</span>
+                            </button>
                         </div>
+                        <p id="mentorInternshipProjectAccessMessage" class="mb-3 hidden text-sm font-semibold text-amber-800" role="status" aria-live="polite"></p>
                         <div id="mentorInternshipProjectGroupBar" class="mb-3 hidden rounded-lg border border-blue-200 bg-blue-50 p-3">
                             <h3 class="mb-2 text-sm font-extrabold text-slate-800">+ Create / Assign Group</h3>
+                            <p id="mentorInternshipProjectGroupPrompt" class="mb-2 text-xs font-semibold text-blue-900" role="status" aria-live="polite"></p>
                             <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
                                 <div class="min-w-0">
                                     <label for="mentorInternshipProjectGroupId" class="text-xs font-bold text-slate-600">Group ID</label>
@@ -12788,6 +13014,7 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
                             <span id="mentorInternshipProjectUnsaved" class="hidden rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800" aria-live="polite"></span>
                         </div>
                         <p id="mentorInternshipProjectMessage" class="mb-3 text-sm text-slate-600" role="status" aria-live="polite"></p>
+                        <div id="mentorInternshipProjectAssignedSubjects" class="hidden mb-3"></div>
                         <div id="mentorInternshipProjectProjectFilters" class="mb-2 hidden flex-wrap items-center gap-2">
                             <label for="mentorInternshipProjectProjectFilter" class="text-xs font-bold text-slate-600">Filter Projects</label>
                             <select id="mentorInternshipProjectProjectFilter"
@@ -13178,10 +13405,10 @@ html[data-portal-theme="dark"] .lms-toast__button--primary:hover {
 
     <script data-bundle-source="js/api.js">
 /* ============================== CONFIG ============================== */
-const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-sSAAPtaOXyIJvdeB1y7_6c6TrZo4U6o3-T09LZLQaZ10KdS0Xgg1Xj_bv5-vN2aA/exec';
+const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw2el5K5nEeGQpd8KJ9-bPSKlKZtPfPRqSXLZUnya04y-R0N9ItJYL59Pf6m20LiQw5/exec';
 const SESS_KEY = 'jnct_sess_v1';
 const PORTAL_READ_ACTIONS = ['getTimetable', 'getEvents', 'getProjects', 'getSchemeSyllabus', 'getAcademicCalendar', 'getStudyMaterials', 'getStudyMaterialsData', 'getMentorsAndHod', 'getPublicStudyResources', 'getPortalResources', 'getPortalTabItems'];
-const READ_ACTIONS = ['bootstrap', 'getCourses', 'getCourseWeek', 'getFacultyList', 'getAssignedSubjects', 'getAllSubjects', 'getFacultySubjects', 'getFacultyData', 'getSubjectMaterials', 'getPublicMaterials', 'getMaterials', 'getFDPR', 'getDPR', 'getStudentData', 'getStudentPerformance', 'getFacultyPerformanceSheet', 'getMentorInternshipProjectSheet', 'getAnnouncements', 'getTasks', 'getMentors', 'getExamFormStatus', 'getExamFormData', 'getRegistrarForwardedForms', 'getCertificates', 'lookupStudentByEnrollment', 'getCertificateAccessList', 'searchStudent360'].concat(PORTAL_READ_ACTIONS);
+const READ_ACTIONS = ['bootstrap', 'getCourses', 'getCourseWeek', 'getFacultyList', 'getAssignedSubjects', 'getAllSubjects', 'getSubjectAssignments', 'getFacultySubjects', 'getFacultyData', 'getSubjectMaterials', 'getPublicMaterials', 'getMaterials', 'getFDPR', 'getDPR', 'getStudentData', 'getStudentPerformance', 'getFacultyPerformanceSheet', 'getMentorInternshipProjectSheet', 'getAnnouncements', 'getTasks', 'getMentors', 'getExamFormStatus', 'getExamFormData', 'getRegistrarForwardedForms', 'getCertificates', 'lookupStudentByEnrollment', 'getCertificateAccessList', 'searchStudent360'].concat(PORTAL_READ_ACTIONS);
 const SEMS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 /* ============================== STATE =============================== */
@@ -13578,7 +13805,7 @@ async function rawCall(action, payload, timeoutMs) {
             : action === 'changePassword' ? cleanChangePasswordPayload(payload)
             : payload || {};
         const publicAction = ['getPublicStudyResources', 'getStudyMaterials', 'getStudyMaterialsData',
-            'getPortalResources', 'registerStudyVisitor', 'saveRegistration'].indexOf(action) >= 0;
+            'getPortalResources', 'getPortalConfig', 'registerStudyVisitor', 'saveRegistration'].indexOf(action) >= 0;
         authToken = publicAction ? null : activeAuthToken(requestPayload);
         requestUrl = new URL(APP_SCRIPT_URL);
         requestUrl.searchParams.set('action', action);
@@ -14672,6 +14899,28 @@ function normalizeAssignedSubjectsResponse(res) {
     return normalizeListResponse(payload);
 }
 
+function subjectCatalogueResponseRows(value, depth) {
+    if (depth > 5 || !value || typeof value !== 'object') return [];
+    if (Array.isArray(value)) {
+        return value.filter(row => row && typeof row === 'object' && !Array.isArray(row)
+            && apiSubjectField(row, ['subjectCode', 'subject_code', 'subCode', 'code', 'courseCode', 'courseId']));
+    }
+    const keys = Object.keys(value);
+    const aliases = ['subjects', 'allSubjects', 'courses', 'catalog', 'materialsSubjects', 'rows'];
+    for (let i = 0; i < aliases.length; i++) {
+        const key = keys.find(candidate => apiNormalizedKey(candidate) === apiNormalizedKey(aliases[i]));
+        if (key === undefined) continue;
+        const rows = subjectCatalogueResponseRows(value[key], depth + 1);
+        if (rows.length) return rows;
+    }
+    for (let i = 0; i < keys.length; i++) {
+        if (apiNormalizedKey(keys[i]) !== 'data' && apiNormalizedKey(keys[i]) !== 'result') continue;
+        const rows = subjectCatalogueResponseRows(value[keys[i]], depth + 1);
+        if (rows.length) return rows;
+    }
+    return [];
+}
+
 function normalizeAnnouncementsResponse(res) {
     const source = res && typeof res === 'object' && !Array.isArray(res) ? res : {};
     const payload = responsePayload(res, ['items', 'announcements']);
@@ -14685,13 +14934,14 @@ function normalizeAnnouncementsResponse(res) {
 
 function normalizeSubjectMaterialsResponse(res) {
     const source = res && typeof res === 'object' && !Array.isArray(res) ? res : {};
+    const catalogueRows = subjectCatalogueResponseRows(res, 0);
     const payload = responsePayload(res, ['items', 'materials', 'buckets', 'files', 'subjects', 'courses']);
     if (Array.isArray(payload)) {
         return Object.assign({}, source, {
             items: payload,
             data: payload,
             materials: payload,
-            subjects: []
+            subjects: catalogueRows
         });
     }
     const response = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
@@ -14706,14 +14956,13 @@ function normalizeSubjectMaterialsResponse(res) {
     if (materialSource == null) materialSource = [];
     const items = normalizeListResponse(materialSource);
     const materials = materialSource && typeof materialSource === 'object' ? materialSource : items;
-    const subjectRows = [response.subjects, response.courses, response.data];
-    const populatedSubjects = subjectRows.find(value => Array.isArray(value) && value.length);
-    const anySubjectArray = populatedSubjects || subjectRows.find(Array.isArray) || [];
+    const subjectRows = catalogueRows.length ? catalogueRows
+        : [response.subjects, response.courses, response.data].find(Array.isArray) || [];
     return Object.assign({}, source, response, {
         items: items,
         data: items,
         materials: materials,
-        subjects: anySubjectArray
+        subjects: subjectRows
     });
 }
 
@@ -15696,6 +15945,16 @@ function isAllSemesters(value) {
     return !String(value == null ? '' : value).trim() || /^all(?:\s+semesters?)?$/i.test(String(value).trim());
 }
 
+function compareStaffSubjects(left, right) {
+    const leftSem = normalizedSemester(left && left.sem);
+    const rightSem = normalizedSemester(right && right.sem);
+    const leftOrder = /^[1-8]$/.test(leftSem) ? Number(leftSem) : 99;
+    const rightOrder = /^[1-8]$/.test(rightSem) ? Number(rightSem) : 99;
+    return leftOrder - rightOrder || String(left && left.code || '').localeCompare(
+        String(right && right.code || ''), undefined, { numeric: true, sensitivity: 'base' }
+    );
+}
+
 function fillSubjectDropdowns(subjects) {
     subjects = normalizeListResponse(subjects);
     ['fac-subject', 'dpr-subject'].forEach(id => {
@@ -15787,21 +16046,54 @@ function extractMaterialsSource(response, depth, isCandidate) {
 
 function normalizeStaffSubjectData(response, materialsResponse) {
     const data = response && typeof response === 'object' && !Array.isArray(response) ? response : {};
-    const subjectCandidates = [data.subjects, data.courses, data.data];
-    const subjectRows = subjectCandidates.find(value => normalizeListResponse(value).length)
-        || subjectCandidates.find(value => value !== undefined && value !== null)
-        || [];
-    const subjects = normalizeListResponse(subjectRows).filter(s => s && typeof s === 'object').map(s => {
+    function findSubjectRows(value, depth) {
+        if (depth > 5 || value == null) return [];
+        if (Array.isArray(value)) {
+            return value.filter(row => row && typeof row === 'object' && !Array.isArray(row)
+                && subjectField(row, ['code', 'subjectCode', 'subject_code', 'subCode', 'courseCode', 'courseId']));
+        }
+        if (typeof value !== 'object') return [];
+        const aliases = ['subjects', 'allSubjects', 'courses', 'catalog', 'materialsSubjects', 'rows'];
+        const keys = Object.keys(value);
+        for (let i = 0; i < aliases.length; i++) {
+            const key = keys.find(candidate =>
+                candidate.toLowerCase().replace(/[^a-z0-9]/g, '') === aliases[i].toLowerCase()
+            );
+            if (key === undefined) continue;
+            const rows = findSubjectRows(value[key], depth + 1);
+            if (rows.length) return rows;
+        }
+        for (let i = 0; i < keys.length; i++) {
+            if (!/^(data|result)$/i.test(keys[i])) continue;
+            const rows = findSubjectRows(value[keys[i]], depth + 1);
+            if (rows.length) return rows;
+        }
+        return [];
+    }
+    const subjectRows = findSubjectRows(response, 0);
+    const subjectsByCode = Object.create(null);
+    subjectRows.forEach(s => {
         const code = subjectField(s, ['code', 'subjectCode', 'subject_code', 'subCode', 'sub', 'sub_code']);
+        if (!code) return;
         const facultyName = subjectField(s, ['facultyName', 'faculty_name', 'faculty']);
-        return Object.assign({}, s, {
+        const normalized = Object.assign({}, s, {
             code: code,
             name: subjectField(s, ['name', 'subjectName', 'sub_name', 'title']) || code,
             sem: subjectField(s, ['sem', 'semester']),
             facultyName: facultyName,
             faculty: facultyName
         });
-    }).filter(s => s.code);
+        const key = normalizedSubjectCode(code);
+        if (!subjectsByCode[key]) {
+            subjectsByCode[key] = normalized;
+            return;
+        }
+        const existing = subjectsByCode[key];
+        ['name', 'sem', 'facultyName', 'facultyEmail', 'facultyId'].forEach(field => {
+            if (!existing[field] && normalized[field]) existing[field] = normalized[field];
+        });
+    });
+    const subjects = Object.keys(subjectsByCode).map(key => subjectsByCode[key]);
     const materials = {};
     const extractedItems = [];
     const apiResponse = arguments.length > 1 ? materialsResponse : window.lastMaterialsApiResponse;
@@ -15907,11 +16199,14 @@ window.normalizePortalStudyMaterials = normalizePortalStudyMaterials;
 function fillStaffSubjectSelect() {
     staffData = normalizeStaffSubjectData(staffData);
     const semF = $('staffSemFilter').value, sel = $('staffSubSelect'), prev = sel.value;
-    const subs = staffData.subjects.filter(s => isAllSemesters(semF) || !s.sem || normalizedSemester(s.sem) === normalizedSemester(semF));
+    const subs = staffData.subjects
+        .filter(s => isAllSemesters(semF) || normalizedSemester(s.sem) === normalizedSemester(semF))
+        .sort(compareStaffSubjects);
     sel.innerHTML = '';
     if (!subs.length) {
         sel.appendChild(new Option(staffData.subjects.length ? 'No subjects in this semester' : 'No subjects available', ''));
         $('staffMaterialsGrid').innerHTML = '';
+        $('viewTitle').innerText = isHodAdmin() ? 'All Subjects' : 'My Subjects';
         $('staffSubInfo').innerText = staffData.subjects.length ? 'No subjects mapped to this semester.' : 'No subjects have been assigned yet.';
         return;
     }
@@ -15966,6 +16261,12 @@ async function showStaffSubjects(force) {
     try {
         let response;
         const loadErrors = [];
+        const allSubjectsRequest = isHodAdmin()
+            ? load('getAllSubjects', force === true, { sem: 'all' }).then(normalizeListResponse).catch(error => {
+                loadErrors.push('department subjects: ' + error.message);
+                return [];
+            })
+            : Promise.resolve([]);
         try {
             response = await fetchTabResponse('getSubjectMaterials', payload, force === true);
         } catch (error) {
@@ -15973,8 +16274,17 @@ async function showStaffSubjects(force) {
         }
         if (requestId !== subjectRequestId || $('staffSubjectPanel').classList.contains('hidden')) return;
         staffData = normalizeStaffSubjectData(response);
+        const allSubjects = await allSubjectsRequest;
+        if (allSubjects.length) {
+            staffData = normalizeStaffSubjectData({
+                subjects: staffData.subjects.concat(allSubjects)
+            }, response);
+        }
         if (!staffData.subjects.length) {
-            for (const action of ['getAssignedSubjects', 'getAllSubjects', 'getFacultySubjects', 'bootstrap']) {
+            const fallbackActions = isHodAdmin()
+                ? ['getAllSubjects', 'getAssignedSubjects', 'getFacultySubjects', 'bootstrap']
+                : ['getAssignedSubjects', 'getFacultySubjects', 'bootstrap'];
+            for (const action of fallbackActions) {
                 try {
                     const fallback = action === 'bootstrap'
                         ? await load(action, force === true)
@@ -15986,7 +16296,9 @@ async function showStaffSubjects(force) {
                         && !Array.isArray(bootstrapData.data) ? bootstrapData.data : {};
                     const fallbackData = action === 'bootstrap'
                         ? { subjects: bootstrapData.subjects || bootstrapData.courses
-                            || nestedBootstrapData.subjects || nestedBootstrapData.courses || [] }
+                            || nestedBootstrapData.subjects || nestedBootstrapData.courses
+                            || nestedBootstrapData.catalog || nestedBootstrapData.materialsSubjects
+                            || nestedBootstrapData.rows || [] }
                         : Array.isArray(fallback) ? { subjects: fallback } : fallback;
                     const candidate = normalizeStaffSubjectData(fallbackData, response);
                     if (candidate.subjects.length) {
@@ -16012,8 +16324,17 @@ async function showStaffSubjects(force) {
 
 function renderStaffSubject() {
     const code = $('staffSubSelect').value;
-    if (!code) return;
-    const sub = normalizeListResponse(staffData.subjects).filter(s => normalizedSubjectCode(s && s.code) === normalizedSubjectCode(code))[0];
+    if (!code) {
+        $('viewTitle').innerText = isHodAdmin() ? 'All Subjects' : 'My Subjects';
+        $('staffSubInfo').innerText = '';
+        renderMaterialsGrid($('staffMaterialsGrid'), {}, true);
+        return;
+    }
+    const sem = $('staffSemFilter').value;
+    const sub = normalizeListResponse(staffData.subjects).find(s =>
+        normalizedSubjectCode(s && s.code) === normalizedSubjectCode(code) &&
+        (isAllSemesters(sem) || normalizedSemester(s.sem) === normalizedSemester(sem))
+    );
     $('viewTitle').innerText = code + ' Materials';
     $('staffSubInfo').innerText = sub
         ? sub.name + (sub.sem ? '  |  Semester ' + sub.sem : '') + '  |  Subject faculty: ' + (sub.facultyName || 'Not assigned')
@@ -16021,7 +16342,6 @@ function renderStaffSubject() {
     const materials = staffData.materials && typeof staffData.materials === 'object' ? staffData.materials : {};
     const key = Object.keys(materials).find(subject => normalizedSubjectCode(subject) === normalizedSubjectCode(code));
     let subjectMaterials = key ? materials[key] : {};
-    const sem = $('staffSemFilter').value;
     if (!isAllSemesters(sem)) {
         subjectMaterials = Object.keys(subjectMaterials).reduce((filtered, category) => {
             filtered[category] = normalizeListResponse(subjectMaterials[category]).filter(item => {
@@ -16034,7 +16354,10 @@ function renderStaffSubject() {
     renderMaterialsGrid($('staffMaterialsGrid'), subjectMaterials, true);
 }
 
-$('staffSubSelect').addEventListener('change', () => showStaffSubjects(false));
+$('staffSubSelect').addEventListener('change', () => {
+    renderStaffSubject();
+    logMySubjectsDebug();
+});
 $('staffSemFilter').addEventListener('change', () => {
     $('staffSubSelect').value = '';
     showStaffSubjects(false);
@@ -17821,11 +18144,17 @@ let portalStudyMaterialsCache = null;
 const APP_TAB_CACHE_PREFIX = 'jnct_tab_cache_v2_';
 const APP_TAB_CACHE_TTL_MS = 3 * 60 * 1000;
 let activeGeneralTab = '';
+let assignmentSubjectCatalog = [];
+let assignmentSubjectCustomMode = false;
+let semesterPromotionPreviewKey = '';
+let subjectAssignmentRows = [];
+let subjectAssignmentLoadError = '';
 let studentInternshipProjectExamData = null;
 let studentInternshipProjectsRequestId = 0;
 let studentInternshipProjectBadgeOwner = '';
 let studentInternshipProjectBadgeRequestId = 0;
 let mentorInternshipProjectRows = [];
+let mentorInternshipProjectAssignedSubjects = [];
 let mentorInternshipProjectFaculty = [];
 let mentorInternshipProjectStudents = [];
 let mentorInternshipProjectEdits = Object.create(null);
@@ -18429,6 +18758,81 @@ function findFacultyRecord(value) {
             .some(identity => String(identity || '').trim().toLowerCase() === key)) || null;
 }
 
+function populateAssignmentSubjectSelect() {
+    const select = $('assign-subject');
+    const semester = String($('assign-sem').value || '').replace(/\D/g, '');
+    const facultySelected = Boolean($('assign-email').value);
+    const semesterSubjects = assignmentSubjectCatalog.filter(subject =>
+        !semester || !subject.semester || String(subject.semester).replace(/\D/g, '') === semester
+    );
+    const visibleSubjects = semesterSubjects;
+    const previous = select.value;
+    select.innerHTML = '';
+    select.appendChild(new Option(
+        !facultySelected ? 'Select faculty first...' : !semester ? 'Select semester first...'
+            : semesterSubjects.length ? 'Select a subject...' : 'No catalog subjects for this semester',
+        ''
+    ));
+    visibleSubjects.forEach(subject => {
+        const option = new Option(subject.code + ' — ' + subject.name, subject.code);
+        option.dataset.subjectName = subject.name;
+        select.appendChild(option);
+    });
+    select.disabled = !facultySelected || !semester || !visibleSubjects.length;
+    if (previous && visibleSubjects.some(subject => subject.code === previous)) {
+        select.value = previous;
+    } else {
+        $('assign-code').value = '';
+        $('assign-name').value = '';
+    }
+
+    const canUseCustom = facultySelected && Boolean(semester) && semesterSubjects.length === 0;
+    const customToggle = $('assign-custom-toggle');
+    customToggle.classList.toggle('hidden', !canUseCustom);
+    if (!canUseCustom) assignmentSubjectCustomMode = false;
+    $('assign-custom-fields').classList.toggle('hidden', !assignmentSubjectCustomMode || !canUseCustom);
+    customToggle.textContent = assignmentSubjectCustomMode ? 'Choose from the catalog' : 'Enter a custom subject';
+}
+
+function setAssignmentSubjectCatalog(response) {
+    const rows = normalizeListResponse(response);
+    const byCode = Object.create(null);
+    rows.filter(subject => subject && typeof subject === 'object').forEach(subject => {
+        const code = String(subjectField(subject, [
+            'code', 'subjectCode', 'subject_code', 'subCode', 'courseCode', 'courseId'
+        ]) || '').trim().toUpperCase();
+        if (!code) return;
+        const name = String(subjectField(subject, [
+            'name', 'subjectName', 'subject_name', 'title', 'courseTitle'
+        ]) || code).trim();
+        const semester = String(subjectField(subject, ['semester', 'sem']) || '').replace(/\D/g, '');
+        const key = code.replace(/[^A-Z0-9]/g, '');
+        if (!byCode[key]) {
+            byCode[key] = { code: code, name: name, semester: semester };
+            return;
+        }
+        if (byCode[key].name === byCode[key].code && name !== code) byCode[key].name = name;
+        if (!byCode[key].semester && semester) byCode[key].semester = semester;
+    });
+    assignmentSubjectCatalog = Object.keys(byCode).map(key => byCode[key]).sort((left, right) =>
+        (Number(left.semester) || 99) - (Number(right.semester) || 99) ||
+        left.code.localeCompare(right.code, undefined, { numeric: true, sensitivity: 'base' })
+    );
+    populateAssignmentSubjectSelect();
+}
+
+function assignmentSubjectSelectionChanged() {
+    const select = $('assign-subject');
+    const option = select.options[select.selectedIndex];
+    $('assign-code').value = select.value || '';
+    $('assign-name').value = option && option.dataset.subjectName || '';
+    if (select.value) {
+        assignmentSubjectCustomMode = false;
+        $('assign-custom-fields').classList.add('hidden');
+        $('assign-custom-toggle').textContent = 'Enter a custom subject';
+    }
+}
+
 function fillMentorPhone() {
     const faculty = findFacultyRecord($('mentor-email').value);
     $('mentor-phone').value = faculty ? String(faculty.phone || '') : '';
@@ -18456,26 +18860,155 @@ function assertMutationSucceeded(response) {
     throw error;
 }
 
+function normalizeSubjectAssignmentRows(response) {
+    return normalizeListResponse(response && response.assignments).filter(row =>
+        row && typeof row === 'object'
+    ).map(row => ({
+        facultyEmail: String(subjectField(row, ['facultyEmail', 'email', 'teacherEmail']) || '').trim(),
+        facultyName: String(subjectField(row, ['facultyName', 'teacherName', 'instructorName']) || '').trim(),
+        facultyId: String(subjectField(row, ['facultyId', 'loginId', 'teacherId', 'userId']) || '').trim(),
+        subjectCode: String(subjectField(row, ['subjectCode', 'subCode', 'courseCode', 'code']) || '').trim(),
+        subjectName: String(subjectField(row, ['subjectName', 'subName', 'courseName', 'name']) || '').trim(),
+        semester: String(subjectField(row, ['semester', 'sem']) || '').replace(/\D/g, '')
+    }));
+}
+
+function subjectAssignmentFacultyLabel(assignment) {
+    const faculty = findFacultyRecord(
+        assignment.facultyEmail || assignment.facultyId || assignment.facultyName
+    );
+    return faculty && faculty.name || assignment.facultyName ||
+        assignment.facultyEmail || assignment.facultyId || 'Unknown faculty';
+}
+
+function filterSubjectAssignments(rows, semester, search) {
+    const selectedSemester = String(semester || 'all').replace(/\D/g, '');
+    const query = String(search || '').trim().toLowerCase();
+    return rows.filter(row =>
+        (!selectedSemester || row.semester === selectedSemester) &&
+        (!query || [
+            row.subjectCode,
+            row.subjectName,
+            row.facultyName,
+            row.facultyEmail,
+            row.facultyId,
+            subjectAssignmentFacultyLabel(row)
+        ].join(' ').toLowerCase().indexOf(query) !== -1)
+    ).sort((left, right) =>
+        (Number(left.semester) || 99) - (Number(right.semester) || 99) ||
+        left.subjectCode.localeCompare(right.subjectCode, undefined, {
+            numeric: true, sensitivity: 'base'
+        }) ||
+        left.facultyEmail.localeCompare(right.facultyEmail, undefined, {
+            sensitivity: 'base'
+        })
+    );
+}
+
+function subjectAssignmentsEmptyMessage(semester) {
+    return semester && semester !== 'all'
+        ? 'No subject assignments found for Semester ' + semester + '.'
+        : 'No subject assignments found.';
+}
+
+function renderSubjectAssignments() {
+    const semester = $('subjectAssignmentsSemester').value || 'all';
+    const rows = filterSubjectAssignments(
+        subjectAssignmentRows, semester, $('subjectAssignmentsSearch').value
+    );
+    const body = $('subjectAssignmentsBody');
+    const status = $('subjectAssignmentsStatus');
+    if (subjectAssignmentLoadError) {
+        body.innerHTML = '<tr><td colspan="4" class="p-5 text-center font-semibold text-red-700">' +
+            esc(subjectAssignmentLoadError) + '</td></tr>';
+        status.textContent = subjectAssignmentLoadError;
+        return;
+    }
+    if (!rows.length) {
+        const message = subjectAssignmentsEmptyMessage(semester);
+        body.innerHTML = '<tr><td colspan="4" class="p-5 text-center text-slate-500">' +
+            esc(message) + '</td></tr>';
+        status.textContent = message;
+        return;
+    }
+    body.innerHTML = rows.map(row => {
+        const facultyName = subjectAssignmentFacultyLabel(row);
+        const facultyContact = row.facultyEmail || row.facultyId;
+        return '<tr class="hover:bg-purple-50/50">' +
+            '<td class="whitespace-nowrap p-3">Semester ' + esc(row.semester || '—') + '</td>' +
+            '<td class="whitespace-nowrap p-3 font-semibold">' + esc(row.subjectCode || '—') + '</td>' +
+            '<td class="p-3">' + esc(row.subjectName || '—') + '</td>' +
+            '<td class="p-3"><span class="font-semibold">' + esc(facultyName) + '</span>' +
+            (facultyContact && facultyContact !== facultyName
+                ? '<span class="block text-xs text-slate-500">' + esc(facultyContact) + '</span>' : '') +
+            '</td></tr>';
+    }).join('');
+    status.textContent = 'Showing ' + rows.length + ' subject assignment' +
+        (rows.length === 1 ? '' : 's') + '.';
+}
+
+async function refreshSubjectAssignments() {
+    const button = $('subjectAssignmentsRefresh');
+    button.disabled = true;
+    subjectAssignmentLoadError = '';
+    $('subjectAssignmentsStatus').textContent = 'Loading subject assignments...';
+    try {
+        const response = assertMutationSucceeded(await load('getSubjectAssignments', true, {}));
+        subjectAssignmentRows = normalizeSubjectAssignmentRows(response);
+    } catch (error) {
+        subjectAssignmentLoadError = 'Assignments could not be loaded: ' + error.message;
+    } finally {
+        renderSubjectAssignments();
+        button.disabled = false;
+    }
+}
+
 async function loadAdminToolsData(force, bootstrapResponse) {
     const errors = [];
-    let mentorHod = {};
-    try {
-        mentorHod = await load('getMentorsAndHod', force, {});
-    } catch (error) {
-        if (!error.actionUnsupported) errors.push('Could not load mentor and HOD records: ' + error.message);
+    const results = await Promise.allSettled([
+        load('getMentorsAndHod', force, {}),
+        load('getFacultyList', force, {}),
+        load('getAllSubjects', force, { sem: 'all' }),
+        load('getSubjectAssignments', force, {})
+    ]);
+    const mentorHod = results[0].status === 'fulfilled' ? results[0].value : {};
+    if (results[0].status === 'rejected' && !results[0].reason.actionUnsupported) {
+        errors.push('Could not load mentor and HOD records: ' + results[0].reason.message);
     }
     let faculty = getAdminFacultyFallback(bootstrapResponse);
-    try {
-        const fetchedFaculty = normalizeFacultyListResponse(await load('getFacultyList', force, {}), true);
+    if (results[1].status === 'fulfilled') {
+        const fetchedFaculty = normalizeFacultyListResponse(results[1].value, true);
         faculty = mergeFacultyLists([fetchedFaculty, faculty]);
         if (fetchedFaculty.length) clearFacultyListWarning();
-    } catch (error) {
+    } else {
+        const error = results[1].reason;
         if (error.actionUnsupported && error.action === 'getFacultyList') {
             showFacultyListWarning('The Apps Script backend returned "' + error.message
                 + '". Deploy a new Web App version that includes getFacultyList. Any available fallback faculty entries are being used.');
         } else {
             errors.push('Could not load faculty list: ' + error.message);
         }
+    }
+    if (results[2].status === 'fulfilled') {
+        setAssignmentSubjectCatalog(results[2].value);
+    } else {
+        errors.push('Could not load the subject catalog: ' + results[2].reason.message);
+        setAssignmentSubjectCatalog([]);
+    }
+    if (results[3].status === 'fulfilled') {
+        try {
+            const response = assertMutationSucceeded(results[3].value);
+            subjectAssignmentRows = normalizeSubjectAssignmentRows(response);
+            subjectAssignmentLoadError = '';
+        } catch (error) {
+            subjectAssignmentRows = [];
+            subjectAssignmentLoadError = 'Assignments could not be loaded: ' + error.message;
+            errors.push(subjectAssignmentLoadError);
+        }
+    } else {
+        subjectAssignmentRows = [];
+        subjectAssignmentLoadError = 'Assignments could not be loaded: ' + results[3].reason.message;
+        errors.push(subjectAssignmentLoadError);
     }
     let mentors = normalizeMentorAssignmentsResponse(mentorHod);
     if (!mentors.length) {
@@ -18491,28 +19024,148 @@ async function loadAdminToolsData(force, bootstrapResponse) {
     store.getMentors = mentors;
     store.getMentorsAndHod = mentorHod;
     popDropdowns(faculty);
+    renderSubjectAssignments();
     renderMentorTable(mentors);
     if (errors.length) showError(errors.join(' '));
 }
 
 async function showAdminPanel(force, bootstrapResponse) {
+    if (!isHodAdmin()) {
+        $('adminPanel').classList.add('hidden');
+        showError('HOD & Admin Tools are available to HOD and Admin accounts only.');
+        return;
+    }
     hideAllViews();
     $('viewTitle').innerText = 'HOD & Admin Tools';
     $('adminPanel').classList.remove('hidden');
-    $('loading').classList.remove('hidden');
+    $('adminToolsLoading').classList.remove('hidden');
     try {
         await loadAdminToolsData(force === true, bootstrapResponse);
     } finally {
-        $('loading').classList.add('hidden');
+        $('adminToolsLoading').classList.add('hidden');
     }
 }
+
+function semesterPromotionOptions() {
+    return { graduateSemester8: $('semesterPromotionGraduate8').checked };
+}
+
+function semesterPromotionOptionKey(options) {
+    return JSON.stringify(options);
+}
+
+function renderSemesterPromotionSummary(summary, prefix) {
+    const rows = normalizeListResponse(summary).filter(item => item && typeof item === 'object');
+    const lines = rows.map(item => 'Sem ' + item.from + ' -> ' +
+        (item.to === 'Graduated' ? 'Graduated' : 'Sem ' + item.to) + ': ' +
+        Number(item.count || 0) + ' students');
+    $('semesterPromotionSummary').textContent = (prefix ? prefix + '\n' : '') +
+        (lines.length ? lines.join('\n') : 'No semester transitions were returned.');
+}
+
+function resetSemesterPromotionPreview() {
+    semesterPromotionPreviewKey = '';
+    $('semesterPromotionConfirm').disabled = true;
+    $('semesterPromotionSummary').textContent = 'Preview the student counts before confirming.';
+    $('semesterPromotionMessage').textContent = '';
+}
+
+async function previewSemesterPromotion() {
+    if (!isHodAdmin()) {
+        showError('Only HOD or Admin can preview semester promotions.');
+        return;
+    }
+    const options = semesterPromotionOptions();
+    const requestKey = semesterPromotionOptionKey(options);
+    const button = $('semesterPromotionPreview');
+    button.disabled = true;
+    $('semesterPromotionConfirm').disabled = true;
+    $('semesterPromotionMessage').textContent = 'Loading current student counts...';
+    try {
+        const response = assertMutationSucceeded(await apiCall('promoteSemesters', Object.assign({
+            dryRun: true
+        }, options)));
+        if (requestKey !== semesterPromotionOptionKey(semesterPromotionOptions())) return;
+        if (response.dryRun !== true || !Array.isArray(response.summary)) {
+            throw new Error('The server returned an invalid promotion preview.');
+        }
+        semesterPromotionPreviewKey = requestKey;
+        renderSemesterPromotionSummary(response.summary);
+        $('semesterPromotionMessage').textContent = 'Preview only; no student records were changed.';
+        $('semesterPromotionConfirm').disabled = false;
+    } catch (error) {
+        $('semesterPromotionMessage').textContent = 'Preview failed: ' + error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function clearPromotedStudentCaches() {
+    const actions = [
+        'bootstrap', 'getStudentData', 'getStudentPerformance', 'getMyProfile',
+        'getStudentProfile', 'searchStudent360', 'getProfileRequests',
+        'getExamFormData', 'getExamFormStatus', 'getMentorInternshipProjectSheet'
+    ];
+    stale.apply(null, actions);
+    actions.forEach(clearAppTabCache);
+    studentInternshipProjectExamData = null;
+}
+
+async function confirmSemesterPromotion() {
+    if (!isHodAdmin()) {
+        showError('Only HOD or Admin can promote semesters.');
+        return;
+    }
+    const options = semesterPromotionOptions();
+    const requestKey = semesterPromotionOptionKey(options);
+    if (!semesterPromotionPreviewKey || semesterPromotionPreviewKey !== requestKey) {
+        resetSemesterPromotionPreview();
+        $('semesterPromotionMessage').textContent = 'Run a new preview before confirming.';
+        return;
+    }
+    const previewText = $('semesterPromotionSummary').textContent;
+    if (!window.confirm('This will update Semester values in Students_DB. Historical performance, internship, and project rows will remain unchanged.\n\n' +
+        previewText + '\n\nContinue with promotion?')) return;
+
+    const previewButton = $('semesterPromotionPreview');
+    const confirmButton = $('semesterPromotionConfirm');
+    previewButton.disabled = true;
+    confirmButton.disabled = true;
+    $('semesterPromotionMessage').textContent = 'Applying semester promotions...';
+    try {
+        const response = assertMutationSucceeded(await apiCall('promoteSemesters', Object.assign({
+            dryRun: false
+        }, options)));
+        if (response.dryRun !== false || !Array.isArray(response.summary)) {
+            throw new Error('The server did not confirm a completed promotion.');
+        }
+        clearPromotedStudentCaches();
+        semesterPromotionPreviewKey = '';
+        renderSemesterPromotionSummary(response.summary, 'Promotion completed:');
+        const updated = response.summary.reduce((total, item) => total + Number(item.count || 0), 0);
+        $('semesterPromotionMessage').textContent = updated +
+            ' student semester value(s) updated. Student and historical records outside Students_DB were not changed.';
+    } catch (error) {
+        $('semesterPromotionMessage').textContent = 'Promotion failed: ' + error.message;
+        confirmButton.disabled = false;
+    } finally {
+        previewButton.disabled = false;
+    }
+}
+
+$('semesterPromotionGraduate8').addEventListener('change', resetSemesterPromotionPreview);
+$('semesterPromotionPreview').addEventListener('click', previewSemesterPromotion);
+$('semesterPromotionConfirm').addEventListener('click', confirmSemesterPromotion);
 
 async function submitAssignment() {
     const selectedFaculty = $('assign-email').value;
     const faculty = findFacultyRecord(selectedFaculty);
     const sem = $('assign-sem').value;
-    const code = $('assign-code').value.trim().toUpperCase();
-    const name = $('assign-name').value.trim();
+    const code = String(assignmentSubjectCustomMode
+        ? $('assign-code').value : $('assign-subject').value).trim().toUpperCase();
+    const name = String(assignmentSubjectCustomMode
+        ? $('assign-name').value : $('assign-subject').options[$('assign-subject').selectedIndex]
+            && $('assign-subject').options[$('assign-subject').selectedIndex].dataset.subjectName || '').trim();
     if (!faculty || !sem || !code || !name) {
         const message = 'Fill all fields (faculty, semester, code, name).';
         setMsg('assign-msg', message, 'err');
@@ -18527,6 +19180,7 @@ async function submitAssignment() {
             const payload = {
                 facultyEmail: facultyEmail,
                 facultyName: facultyName,
+                facultyId: String(faculty.loginId || faculty.userId || faculty.id || '').trim(),
                 sem: sem,
                 code: code,
                 name: name
@@ -18535,7 +19189,9 @@ async function submitAssignment() {
 
             $('assign-code').value = '';
             $('assign-name').value = '';
-            stale('getSubjectMaterials', 'getAssignedSubjects', 'getAllSubjects',
+            assignmentSubjectCustomMode = false;
+            populateAssignmentSubjectSelect();
+            stale('getSubjectMaterials', 'getAssignedSubjects', 'getAllSubjects', 'getSubjectAssignments',
                 'getFacultySubjects', 'getFDPR', 'getFacultyList');
             const refreshResults = await Promise.allSettled([
                 refreshSubjects(),
@@ -18558,6 +19214,77 @@ async function submitAssignment() {
         }
     });
 }
+
+$('assign-email').addEventListener('change', populateAssignmentSubjectSelect);
+$('assign-sem').addEventListener('change', populateAssignmentSubjectSelect);
+$('assign-subject').addEventListener('change', assignmentSubjectSelectionChanged);
+$('subjectAssignmentsSemester').addEventListener('change', renderSubjectAssignments);
+$('subjectAssignmentsSearch').addEventListener('input', renderSubjectAssignments);
+$('subjectAssignmentsRefresh').addEventListener('click', refreshSubjectAssignments);
+function toggleAssignmentSubjectCustomMode() {
+    const semester = String($('assign-sem').value || '').replace(/\D/g, '');
+    const hasCatalogForSemester = assignmentSubjectCatalog.some(subject =>
+        !semester || !subject.semester || subject.semester === semester
+    );
+    if (hasCatalogForSemester) return;
+    assignmentSubjectCustomMode = !assignmentSubjectCustomMode;
+    $('assign-custom-fields').classList.toggle('hidden', !assignmentSubjectCustomMode);
+    $('assign-custom-toggle').textContent = assignmentSubjectCustomMode
+        ? 'Choose from the catalog' : 'Enter a custom subject';
+}
+$('assign-custom-toggle').addEventListener('click', toggleAssignmentSubjectCustomMode);
+
+function toggleNewSubjectForm() {
+    const panel = $('new-subject-panel');
+    const opening = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !opening);
+    $('new-subject-toggle').setAttribute('aria-expanded', String(opening));
+    if (opening) $('new-subject-code').focus();
+}
+
+async function submitNewSubject(event) {
+    event.preventDefault();
+    const code = String($('new-subject-code').value || '').trim().toUpperCase();
+    const name = String($('new-subject-name').value || '').trim();
+    const semester = String($('new-subject-sem').value || '').trim();
+    if (!code || !name || !/^[1-8]$/.test(semester)) {
+        setMsg('new-subject-msg', 'Enter a subject code, name, and semester from 1 to 8.', 'err');
+        return;
+    }
+    setMsg('new-subject-msg', 'Saving subject...', '');
+    await busy('new-subject-save', async () => {
+        try {
+            const response = assertMutationSucceeded(await apiCall('addSubject', {
+                code: code,
+                name: name,
+                semester: semester
+            }));
+            const savedSubject = response.subject || {
+                code: code,
+                name: name,
+                semester: semester,
+                sem: semester
+            };
+            setAssignmentSubjectCatalog(assignmentSubjectCatalog.concat([savedSubject]));
+            $('assign-sem').value = semester;
+            populateAssignmentSubjectSelect();
+            $('assign-subject').value = code;
+            assignmentSubjectSelectionChanged();
+            $('new-subject-code').value = '';
+            $('new-subject-name').value = '';
+            $('new-subject-sem').value = '';
+            setMsg('new-subject-msg', 'Subject saved and added to the assignment list.', 'ok');
+            stale('getAllSubjects', 'getSubjectMaterials', 'getAssignedSubjects', 'getFacultySubjects');
+            showAdminToast('Subject added', 'The subject is saved and ready to assign.', 'success');
+        } catch (error) {
+            setMsg('new-subject-msg', 'Error: ' + error.message, 'err');
+            showAdminToast('Subject could not be added', error.message, 'error');
+        }
+    });
+}
+
+$('new-subject-toggle').addEventListener('click', toggleNewSubjectForm);
+$('new-subject-panel').addEventListener('submit', submitNewSubject);
 
 function renderMentorTable(list) {
     const body = $('mentorBody'), bySem = {};
@@ -18706,7 +19433,12 @@ function normalizeSem(val) {
     const compact = text.replace(/[^a-z0-9]/g, '');
     if (/^all(?:students)?(?:all)?(?:sem(?:ester)?s?)?$/.test(compact)) return 'all';
     const semester = compact.replace(/^sem(?:ester)?s?/, '').replace(/(?:st|nd|rd|th)$/g, '');
-    return semester;
+    if (/^\d+$/.test(semester)) return String(Number(semester));
+    const romanSemesters = {
+        i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6',
+        vii: '7', viii: '8', ix: '9', x: '10', xi: '11', xii: '12'
+    };
+    return romanSemesters[semester] || text;
 }
 
 function studentAnnouncementSemesterValue() {
@@ -18961,8 +19693,10 @@ function setupStaffNav() {
     $('staffNav').classList.remove('hidden');
     fillSemSelect('staffSemFilter', 'All Semesters');
     if (isHodAdmin()) {
+        $('btnFacultyPerformance').classList.add('hidden');
         $('staffSubLabel').innerText = 'All Subjects'; $('fdprLabel').innerText = 'All Faculty FDPR'; $('tasksLabel').innerText = 'Faculty Tasks';
     } else {
+        $('btnFacultyPerformance').classList.remove('hidden');
         $('staffSubLabel').innerText = 'My Subjects'; $('fdprLabel').innerText = 'My FDPR'; $('tasksLabel').innerText = 'My Tasks';
         $('fdpr-fac').classList.add('hidden'); $('fdpr-search').classList.add('md:col-span-2');
     }
@@ -19282,6 +20016,7 @@ async function loadFacultyPerformanceRows() {
 }
 
 async function showFacultyPerformance() {
+    if (isHodAdmin()) return showStaffProfiles(false);
     if (facultyPerformanceSaving) return;
     if (facultyPerformanceHasUnsavedChanges()) {
         if (!window.confirm('Reloading Student Performance will discard unsaved changes. Continue?')) return;
@@ -19831,7 +20566,7 @@ async function showStudentInternshipProjects(forceRefresh) {
         '<p class="text-sm text-slate-500">Loading internship and project records...</p>';
     const refreshButton = $('studentInternshipProjectsRefresh');
     refreshButton.disabled = true;
-    if (!/^[1-8]$/.test(semester)) {
+    if (!/^\d+$/.test(semester) || Number(semester) < 1) {
         $('studentInternshipProjectsList').innerHTML =
             '<p class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Your semester could not be determined, so records cannot be filtered safely.</p>';
         refreshButton.disabled = false;
@@ -19906,6 +20641,72 @@ function mentorInternshipProjectRole() {
         : normalizeAppRole(currentUser && currentUser.role);
 }
 
+function mentorInternshipProjectSubjectKind(subject) {
+    const type = String(subject && (subject.type || subject.category || '') || '')
+        .trim().toLowerCase().replace(/[_-]+/g, ' ');
+    if (/\binternship\b|\bindustrial training\b|\btraining\b/.test(type)) return 'Internship';
+    if (/\bproject\b/.test(type)) return 'Project';
+    const code = String(subject && (subject.subjectCode || subject.code || subject.courseCode) || '')
+        .toUpperCase().replace(/\s+/g, '');
+    const name = String(subject && (subject.subjectName || subject.name || subject.title) || '')
+        .toLowerCase().replace(/[_-]+/g, ' ');
+    if (/^AD-?607$|^INT(?:ERN)?[-_]/.test(code) ||
+        /\binternship\b|\bindustrial training\b|\btraining\b/.test(name)) return 'Internship';
+    if (/^AD-?706$|^(?:MP|MPRJ|PROJ|PROJECT|MAJORPROJECT|MINORPROJECT)[-_]/.test(code) ||
+        /\bproject\b/.test(name)) return 'Project';
+    return '';
+}
+
+function mentorInternshipProjectSubjectNameKey(value) {
+    const key = String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const match = key.match(/^(.*?)(viii|vii|vi|iv|v|iii|ii|i)$/);
+    if (!match || !/(internship|project)$/.test(match[1])) return key;
+    const numerals = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8' };
+    return match[1] + numerals[match[2]];
+}
+
+function mentorInternshipProjectAssignmentMatchesRow(row, kind) {
+    if (isHodAdmin()) return true;
+    const rowSemester = normalizeSem(row && (row.semester || row.sem));
+    const rowCode = String(row && (row.subjectCode || row.subCode || row.courseCode || row.code) || '')
+        .toLowerCase().replace(/[^a-z0-9]/g, '');
+    let recordName = String(row && (row.subjectName || row.courseName) || '');
+    if (!rowCode && kind === 'Project' &&
+        !/\b(?:minor|major)\s+project\b|\bproject\s*(?:[ivx]+|\d+)\b/i.test(recordName)) {
+        recordName = '';
+    }
+    const rowName = mentorInternshipProjectSubjectNameKey(recordName);
+    return mentorInternshipProjectAssignedSubjects.some(subject => {
+        if (mentorInternshipProjectSubjectKind(subject) !== kind) return false;
+        const assignedSemester = normalizeSem(subject.semester || subject.sem);
+        if (rowSemester && assignedSemester && rowSemester !== assignedSemester) return false;
+        const assignedCode = String(subject.subjectCode || subject.code || '')
+            .toLowerCase().replace(/[^a-z0-9]/g, '');
+        const assignedName = mentorInternshipProjectSubjectNameKey(subject.subjectName || subject.name);
+        if (rowCode && assignedCode) {
+            return rowCode === assignedCode || Boolean(rowName && assignedName && rowName === assignedName);
+        }
+        if (rowCode) return Boolean(rowName && assignedName && rowName === assignedName);
+        if (rowName && assignedName) return rowName === assignedName;
+        return true;
+    });
+}
+
+function mentorInternshipProjectTabAccess() {
+    if (isHodAdmin()) return { internship: true, projects: true };
+    const semester = normalizeSem($('mentorInternshipProjectSemester').value);
+    return {
+        internship: mentorInternshipProjectAssignedSubjects.some(subject =>
+            mentorInternshipProjectSubjectKind(subject) === 'Internship' &&
+            (!semester || normalizeSem(subject.semester || subject.sem) === semester)
+        ),
+        projects: mentorInternshipProjectAssignedSubjects.some(subject =>
+            mentorInternshipProjectSubjectKind(subject) === 'Project' &&
+            (!semester || normalizeSem(subject.semester || subject.sem) === semester)
+        )
+    };
+}
+
 function mentorInternshipProjectOwnerKey() {
     return [
         mentorInternshipProjectRole(),
@@ -19961,11 +20762,11 @@ function mentorInternshipProjectPendingValue(row, field, fallback) {
 }
 
 function mentorInternshipProjectDefaultTitle(semester) {
-    const semesterValue = String(semester || '').trim();
+    const semesterValue = normalizeSem(semester);
     if (!semesterValue || semesterValue.toLowerCase() === 'all') return '';
     const savedLabel = mentorInternshipProjectRows.find(row => {
         if (!mentorInternshipProjectIsProjectRow(row) ||
-            String(row.semester) !== semesterValue) return false;
+            normalizeSem(row.semester) !== semesterValue) return false;
         const title = String(mentorInternshipProjectPendingValue(
             row, 'projectTitle', row.projectTitle || row.subjectName || ''
         )).trim();
@@ -19976,6 +20777,12 @@ function mentorInternshipProjectDefaultTitle(semester) {
             savedLabel, 'projectTitle', savedLabel.projectTitle || savedLabel.subjectName
         )).trim();
     }
+    const assignedLabel = mentorInternshipProjectAssignedSubjects.find(subject =>
+        mentorInternshipProjectSubjectKind(subject) === 'Project' &&
+        normalizeSem(subject.semester || subject.sem) === semesterValue &&
+        /\b(?:minor|major)\s+project\b/i.test(String(subject.subjectName || subject.name || ''))
+    );
+    if (assignedLabel) return String(assignedLabel.subjectName || assignedLabel.name).trim();
     if (semesterValue === '5' || semesterValue === '6') return 'Minor Project';
     if (semesterValue === '7' || semesterValue === '8') return 'Major Project';
     return semesterValue && semesterValue !== 'all' ? 'Project' : '';
@@ -20228,6 +21035,19 @@ function renderMentorInternshipProjectGroupControls(renderOptions) {
     }
     bar.classList.remove('hidden');
     if (renderOptions !== true) return;
+    const normalizedSemester = normalizeSem($('mentorInternshipProjectSemester').value);
+    const hasGroup = mentorInternshipProjectRows.some(row =>
+        mentorInternshipProjectSubjectKind(row) === 'Project' &&
+        (normalizedSemester === 'all' || normalizeSem(row.semester) === normalizedSemester) &&
+        mentorInternshipProjectPendingValue(row, 'groupId', row.groupId || '')
+    );
+    const prompt = $('mentorInternshipProjectGroupPrompt');
+    const title = mentorInternshipProjectDefaultTitle(normalizedSemester);
+    prompt.textContent = hasGroup ? '' :
+        'No project group has been created for ' +
+        (normalizedSemester === 'all' ? 'the selected semesters' : 'Semester ' + normalizedSemester) +
+        '. Create G-01' + (title ? ' (' + title + ')' : '') + ' using this builder.';
+    prompt.classList.toggle('hidden', hasGroup);
     const guide = $('mentorInternshipProjectGroupGuide');
     const currentGuide = guide.value;
     guide.innerHTML = mentorInternshipProjectGuideOptions(currentGuide);
@@ -20243,18 +21063,50 @@ function renderMentorInternshipProjectGroupControls(renderOptions) {
 }
 
 function setMentorInternshipProjectTab(tab) {
-    mentorInternshipProjectTab = tab === 'projects' ? 'projects' : 'internship';
+    const requestedTab = tab === 'projects' ? 'projects' : 'internship';
+    const access = mentorInternshipProjectTabAccess();
+    const requestedAllowed = access[requestedTab];
+    if (requestedAllowed) {
+        mentorInternshipProjectTab = requestedTab;
+    } else if (access.internship || access.projects) {
+        mentorInternshipProjectTab = access.internship ? 'internship' : 'projects';
+    } else {
+        mentorInternshipProjectTab = requestedTab;
+    }
     const internship = mentorInternshipProjectTab === 'internship';
     const internshipTab = $('mentorInternshipProjectInternshipTab');
     const projectsTab = $('mentorInternshipProjectProjectsTab');
-    internshipTab.setAttribute('aria-selected', internship ? 'true' : 'false');
-    projectsTab.setAttribute('aria-selected', internship ? 'false' : 'true');
-    internshipTab.className = internship
+    const internshipLocked = !access.internship;
+    const projectsLocked = !access.projects;
+    internshipTab.disabled = internshipLocked;
+    projectsTab.disabled = projectsLocked;
+    internshipTab.setAttribute('aria-disabled', internshipLocked ? 'true' : 'false');
+    projectsTab.setAttribute('aria-disabled', projectsLocked ? 'true' : 'false');
+    internshipTab.setAttribute('aria-selected', access.internship && internship ? 'true' : 'false');
+    projectsTab.setAttribute('aria-selected', access.projects && !internship ? 'true' : 'false');
+    internshipTab.className = (internship && access.internship
         ? 'rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white'
-        : 'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700';
-    projectsTab.className = internship
-        ? 'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700'
-        : 'rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white';
+        : 'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700') +
+        (internshipLocked ? ' cursor-not-allowed opacity-60' : '');
+    projectsTab.className = (!internship && access.projects
+        ? 'rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white'
+        : 'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700') +
+        (projectsLocked ? ' cursor-not-allowed opacity-60' : '');
+    $('mentorInternshipProjectInternshipLockedBadge').classList.toggle('hidden', !internshipLocked);
+    $('mentorInternshipProjectProjectsLockedBadge').classList.toggle('hidden', !projectsLocked);
+    const accessMessage = !access.internship && !access.projects
+        ? 'No Internship/Project assigned by HOD/Admin. Both tabs are locked.'
+        : !requestedAllowed
+            ? (requestedTab === 'internship' ? 'Internship' : 'Projects') +
+                ' tab is locked: no matching subject is assigned for this semester.'
+            : !access.internship
+                ? 'Internship tab is locked: no matching subject is assigned for this semester.'
+                : !access.projects
+                    ? 'Projects tab is locked: no matching subject is assigned for this semester.'
+                    : '';
+    const accessMessageElement = $('mentorInternshipProjectAccessMessage');
+    accessMessageElement.textContent = accessMessage;
+    accessMessageElement.classList.toggle('hidden', !accessMessage);
     renderMentorInternshipProjectGroupControls(true);
     renderMentorInternshipProjectRows();
 }
@@ -20432,8 +21284,25 @@ function makeMentorInternshipProjectLeader(rowKey) {
 function renderMentorInternshipProjectRows() {
     const semester = $('mentorInternshipProjectSemester').value;
     const kind = mentorInternshipProjectTab === 'internship' ? 'Internship' : 'Project';
+    const assignedSubjects = mentorInternshipProjectAssignedSubjects.filter(subject =>
+        mentorInternshipProjectSubjectKind(subject) === kind &&
+        (semester === 'all' || normalizeSem(subject.semester || subject.sem) === normalizeSem(semester))
+    );
+    const assignedContainer = $('mentorInternshipProjectAssignedSubjects');
+    assignedContainer.classList.toggle('hidden', !assignedSubjects.length);
+    assignedContainer.innerHTML = assignedSubjects.length
+        ? '<div class="rounded-lg border border-blue-200 bg-blue-50 p-3">' +
+            '<p class="mb-2 text-xs font-extrabold uppercase tracking-wide text-blue-900">Subjects assigned to you</p>' +
+            '<div class="flex flex-wrap gap-2">' + assignedSubjects.map(subject =>
+                '<span class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-slate-800">' +
+                '<span>' + esc(subject.subjectCode) + ' — ' + esc(subject.subjectName) + '</span>' +
+                '<span class="text-xs font-bold text-blue-700">Sem ' + esc(subject.semester) + '</span></span>'
+            ).join('') + '</div></div>'
+        : '';
     const rows = mentorInternshipProjectRows.filter(row =>
-        row.type === kind && (semester === 'all' || row.semester === semester)
+        mentorInternshipProjectSubjectKind(row) === kind &&
+        (semester === 'all' || normalizeSem(row.semester) === normalizeSem(semester)) &&
+        mentorInternshipProjectAssignmentMatchesRow(row, kind)
     );
     const head = $('mentorInternshipProjectHead');
     const body = $('mentorInternshipProjectRows');
@@ -20503,8 +21372,14 @@ function renderMentorInternshipProjectRows() {
             '<td class="whitespace-nowrap p-2 align-middle">' + leaderCell + '</td></tr>';
     };
     if (!rows.length) {
-        body.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-sm text-slate-500">No ' +
-            (kind === 'Internship' ? 'internship' : 'project') + ' records found for this semester.</td></tr>';
+        const emptyMessage = kind === 'Project' && assignedSubjects.length
+            ? 'No project group has been created for this semester. Use + Create / Assign Group above to create G-01' +
+                (mentorInternshipProjectDefaultTitle(semester) ?
+                    ' (' + mentorInternshipProjectDefaultTitle(semester) + ')' : '') + '.'
+            : 'No ' + (kind === 'Internship' ? 'internship' : 'project') +
+                (assignedSubjects.length ? ' student records yet for this semester.' : ' records found for this semester.');
+        body.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-sm text-slate-500">' +
+            esc(emptyMessage) + '</td></tr>';
         updateMentorInternshipProjectDirtyState();
         return;
     }
@@ -20565,16 +21440,16 @@ async function loadMentorInternshipProjectSheet() {
             ));
         }
         mentorInternshipProjectRows = normalizeListResponse(response.rows || response.records);
+        mentorInternshipProjectAssignedSubjects = normalizeListResponse(response.assignedSubjects);
         mentorInternshipProjectFaculty = mentorInternshipProjectFacultyOptions(response.faculty);
         mentorInternshipProjectStudents = normalizeListResponse(response.students).filter(student =>
-            student && student.enrollment && /^[1-8]$/.test(String(student.semester || ''))
-        );
-        if (mentorInternshipProjectRole() === 'FACULTY' && !mentorInternshipProjectStudents.length) {
-            mentorInternshipProjectTab = 'projects';
-        }
+            student && student.enrollment && Number(normalizeSem(student.semester)) > 0
+        ).map(student => Object.assign({}, student, {
+            semester: normalizeSem(student.semester)
+        }));
         const semesters = normalizeListResponse(response.semesters).map(value =>
-            typeof value === 'object' ? String(value.semester || value.sem || '') : String(value || '')
-        ).filter(value => /^[1-8]$/.test(value));
+            normalizeSem(typeof value === 'object' ? value.semester || value.sem : value)
+        ).filter(value => /^\d+$/.test(value) && Number(value) > 0);
         const selector = $('mentorInternshipProjectSemester');
         const previous = selector.value;
         const includeAll = isHodAdmin();
@@ -20621,6 +21496,7 @@ async function showMentorInternshipProjects(forceRefresh) {
         mentorInternshipProjectOwner = owner;
         mentorInternshipProjectRequestId++;
         mentorInternshipProjectRows = [];
+        mentorInternshipProjectAssignedSubjects = [];
         mentorInternshipProjectFaculty = [];
         mentorInternshipProjectStudents = [];
         mentorInternshipProjectEdits = Object.create(null);
@@ -20708,8 +21584,7 @@ $('mentorInternshipProjectRows').addEventListener('change', event => {
     updateMentorInternshipProjectDirtyState();
 });
 $('mentorInternshipProjectSemester').addEventListener('change', () => {
-    renderMentorInternshipProjectGroupControls(true);
-    renderMentorInternshipProjectRows();
+    setMentorInternshipProjectTab(mentorInternshipProjectTab);
 });
 $('mentorInternshipProjectGroupLeaderSearch').addEventListener('input', event => {
     mentorInternshipProjectLeaderSearch = event.target.value;
@@ -20959,7 +21834,7 @@ function studentInternshipProjectBadgeKey() {
 function refreshStudentInternshipProjectBadge() {
     if (normalizeAppRole(currentUser && currentUser.role) !== 'STUDENT') return;
     const semester = normalizeSem(studentAnnouncementSemesterValue());
-    if (!/^[1-8]$/.test(semester)) return;
+    if (!/^\d+$/.test(semester) || Number(semester) < 1) return;
     const owner = studentInternshipProjectBadgeKey();
     if (studentInternshipProjectBadgeOwner === owner) return;
     studentInternshipProjectBadgeOwner = owner;
@@ -21577,12 +22452,17 @@ READ_ACTIONS.push('getMyProfile', 'getStudentProfile', 'getProfileRequests');
 // extend the existing view-switcher and boot code (no other edits needed)
 const _hideViews = hideAllViews;
 hideAllViews = function () { _hideViews(); ['studentProfilePanel', 'staffProfilePanel'].forEach(id => $(id).classList.add('hidden')); };
+function staffProfilesAvailableToRole(role) {
+    return ['FACULTY', 'HOD', 'ADMIN'].indexOf(String(role || '').toUpperCase()) >= 0;
+}
 const _applyBoot = applyBoot;
 applyBoot = function (b, role) {
     _applyBoot(b, role);
-    if (role !== 'STUDENT' && (isHodAdmin() || mentorSems.length)) {
-$('btnStaffProf').classList.remove('hidden');
-apiCall('getProfileRequests').then(l => setPfBadge(l.length)).catch(() => {});
+    if (staffProfilesAvailableToRole(role)) {
+        $('btnStaffProf').classList.remove('hidden');
+        apiCall('getProfileRequests').then(l => setPfBadge(l.length)).catch(() => {});
+    } else {
+        $('btnStaffProf').classList.add('hidden');
     }
 };
 function setPfBadge(n) { const b = $('pfBadge'); if (n > 0) { b.innerText = n; b.classList.remove('hidden'); } else b.classList.add('hidden'); }
@@ -22206,8 +23086,7 @@ function student360PdfDocument(record) {
 function student360CanEdit(record) {
     if (isHodAdmin()) return true;
     const role = String(currentUser.role || getUserRole(currentUser)).toUpperCase();
-    return role === 'FACULTY' &&
-        mentorSems.map(value => String(value)).indexOf(String(record.Current_Sem || '').replace(/\D/g, '')) >= 0;
+    return role === 'FACULTY';
 }
 
 function openStudent360Pdf(record) {
@@ -23068,6 +23947,11 @@ try {
 
 /* ------------------------ MENTOR / HOD: Student Profiles ------------------------ */
 async function showStaffProfiles(force) {
+    const role = String(currentUser.role || getUserRole(currentUser)).toUpperCase();
+    if (!isHodAdmin() && role !== 'FACULTY') {
+        showError('Student Profiles are available to Faculty, HOD, and Admin accounts only.');
+        return;
+    }
     hideAllViews();
     $('btnStaffProf').classList.add('active'); $('viewTitle').innerText = 'Student Profiles';
     $('staffProfilePanel').classList.remove('hidden'); $('loading').classList.remove('hidden');
@@ -23316,11 +24200,15 @@ const DESKTOP_PORTAL_TABS = [
     { key: 'academic-calendar', label: 'Academic Calendar', title: 'Academic Calendar' },
     { key: 'training-placement', label: 'T & P', title: 'Training & Placement' },
     { key: 'co-po-pso', label: 'CO-PO-PSO', title: 'CO-PO-PSO' },
-    { key: 'sdg', label: 'SDG', title: 'SDG' }
+    { key: 'sdg', label: 'SDG', title: 'SDG' },
+    { key: 'instagram', label: 'Instagram', title: 'Instagram' }
 ];
 let desktopPortalActiveTab = 'timetable';
 let desktopPortalItems = [];
 let desktopPortalSaving = false;
+let desktopInstagramSaving = false;
+let portalInstagramConfigCache = null;
+let portalInstagramConfigPending = null;
 
 function desktopPortalTab(tabKey) {
     const key = String(tabKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -23338,6 +24226,11 @@ function setDesktopPortalMessage(message, isError) {
 async function showDesktopPortalTab(tabKey, refresh) {
     const tab = desktopPortalTab(tabKey);
     if (!tab) return;
+    const role = String(currentUser.role || getUserRole(currentUser)).toUpperCase();
+    if (tab.key === 'instagram' && role !== 'DESTOP') {
+        showError('The Instagram settings tab is available to the DESTOP portal manager only.');
+        return;
+    }
     desktopPortalActiveTab = tab.key;
     hideAllViews();
     $('desktopPortalManagerPanel').classList.remove('hidden');
@@ -23346,11 +24239,120 @@ async function showDesktopPortalTab(tabKey, refresh) {
     document.querySelectorAll('[data-desktop-portal-tab]').forEach(button => {
         button.classList.toggle('active', button.dataset.desktopPortalTab === tab.key);
     });
+    const instagramTab = tab.key === 'instagram';
+    $('desktopPortalContentFormSection').classList.toggle('hidden', instagramTab);
+    $('desktopPortalItemsSection').classList.toggle('hidden', instagramTab);
+    $('desktopInstagramSettings').classList.toggle('hidden', !instagramTab);
+    if (instagramTab) {
+        $('desktopPortalFormHelp').innerText = 'Manage the Instagram link shown on the Home page.';
+        return loadDesktopInstagramConfig(refresh === true);
+    }
     $('desktopPortalFormHelp').innerText = 'Manage public ' + tab.title + ' content.';
     if (!refresh) {
         resetDesktopPortalItemForm();
     }
     return loadDesktopPortalItems();
+}
+
+function validPortalInstagramUrl(value) {
+    const url = String(value || '').trim();
+    return url.length <= 500 && /^https?:\/\/[^/\s?#]+(?:[/?#][^\s]*)?$/i.test(url);
+}
+
+function applyPortalInstagramConfig(config) {
+    const link = $('homeInstagramLink');
+    const label = $('homeInstagramLabel');
+    if (!link || !label) return;
+    const url = config && validPortalInstagramUrl(config.url) ? config.url.trim() : '';
+    link.href = url || 'https://www.instagram.com/';
+    const handle = String(config && config.label || '').trim();
+    label.textContent = handle ? 'Instagram · ' + handle : 'Instagram';
+}
+
+async function loadPortalInstagramConfig(force) {
+    if (!force && portalInstagramConfigCache) {
+        applyPortalInstagramConfig(portalInstagramConfigCache);
+        return portalInstagramConfigCache;
+    }
+    if (!force && portalInstagramConfigPending) return portalInstagramConfigPending;
+    const request = apiCall('getPortalConfig', {}, { portal: true }).then(response => {
+        assertMutationSucceeded(response);
+        const config = response && response.config && response.config.instagram || {};
+        portalInstagramConfigCache = {
+            url: validPortalInstagramUrl(config.url) ? String(config.url).trim() : '',
+            label: String(config.label || '').trim()
+        };
+        applyPortalInstagramConfig(portalInstagramConfigCache);
+        return portalInstagramConfigCache;
+    }).catch(error => {
+        applyPortalInstagramConfig(null);
+        throw error;
+    }).finally(() => {
+        if (portalInstagramConfigPending === request) portalInstagramConfigPending = null;
+    });
+    portalInstagramConfigPending = request;
+    return request;
+}
+
+async function loadDesktopInstagramConfig(force) {
+    const message = $('desktopInstagramMessage');
+    message.textContent = 'Loading saved Instagram settings...';
+    try {
+        const config = await loadPortalInstagramConfig(force === true);
+        $('desktopInstagramUrl').value = config.url;
+        $('desktopInstagramLabel').value = config.label;
+        message.textContent = config.url ? 'Saved Instagram link loaded.' :
+            'No saved link yet. The Home page is using its default Instagram link.';
+    } catch (error) {
+        message.textContent = 'Could not load Instagram settings: ' + String(error.message || error);
+    }
+}
+
+async function saveDesktopInstagramConfig(event) {
+    if (event) event.preventDefault();
+    if (String(currentUser.role || getUserRole(currentUser)).toUpperCase() !== 'DESTOP') {
+        setDesktopInstagramMessage('Only the DESTOP portal manager can update this link.', true);
+        return;
+    }
+    const url = $('desktopInstagramUrl').value.trim();
+    const label = $('desktopInstagramLabel').value.trim();
+    if (!validPortalInstagramUrl(url)) {
+        setDesktopInstagramMessage('Enter a valid URL beginning with http:// or https://.', true);
+        return;
+    }
+    if (label.length > 80) {
+        setDesktopInstagramMessage('Display labels must be 80 characters or fewer.', true);
+        return;
+    }
+    if (desktopInstagramSaving) return;
+    desktopInstagramSaving = true;
+    $('desktopInstagramSave').disabled = true;
+    setDesktopInstagramMessage('Saving Instagram settings...', false);
+    try {
+        assertMutationSucceeded(await apiCall('saveInstagramPortalConfig', {
+            url: url,
+            label: label
+        }));
+        portalInstagramConfigCache = null;
+        portalInstagramConfigPending = null;
+        await loadPortalInstagramConfig(true);
+        setDesktopInstagramMessage('Instagram link saved and Home page updated.', false);
+    } catch (error) {
+        setDesktopInstagramMessage('Could not save Instagram settings: ' +
+            String(error && error.message || 'Unknown error'), true);
+        console.error('Could not save DESTOP Instagram settings.', error);
+    } finally {
+        desktopInstagramSaving = false;
+        $('desktopInstagramSave').disabled = false;
+    }
+}
+
+function setDesktopInstagramMessage(message, isError) {
+    const element = $('desktopInstagramMessage');
+    element.textContent = message || '';
+    element.classList.toggle('text-red-700', Boolean(isError));
+    element.classList.toggle('text-green-700', Boolean(message) && !isError);
+    element.classList.toggle('text-gray-600', !message);
 }
 
 async function loadDesktopPortalItems() {
@@ -23593,6 +24595,11 @@ function showPortalLauncher() {
     setPortalElementHidden('homeCredits', false);
     setPortalElementHidden('popup', true);
     setPortalElementHidden('studyVisitorModal', true);
+    if (typeof loadPortalInstagramConfig === 'function') {
+        loadPortalInstagramConfig(false).catch(error =>
+            console.error('Could not refresh the Home Instagram link.', error)
+        );
+    }
     if (document.body) document.body.style.overflow = '';
     try { window.scrollTo({ top: 0, behavior: 'auto' }); }
     catch (error) { console.warn('Could not reset portal scroll after opening the launcher.', error); }
